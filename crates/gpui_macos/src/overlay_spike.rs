@@ -1,4 +1,4 @@
-//! HUB-8754 spike, never merge-ready: draw deferred scene content (menus, tooltips) into a second
+//! Overlay spike, never merge-ready: draw deferred scene content (menus, tooltips) into a second
 //! transparent CAMetalLayer hosted by a sibling NSView stacked ABOVE the GPUIView, so it sits above
 //! native child views (WKWebView) that the Hub parents to the GPUIView. Opt in with
 //! `HUB_OVERLAY_SPIKE=1`.

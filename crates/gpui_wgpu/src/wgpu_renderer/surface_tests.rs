@@ -156,7 +156,7 @@ fn failed_frames_release_surface_images() {
     connection.flush().unwrap();
 }
 
-/// HUB-8810: Hub hides to the tray by attaching a null buffer. NVIDIA's EGL aborted in
+/// Hub hides to the tray by attaching a null buffer. NVIDIA's EGL aborted in
 /// `eglSwapBuffers` after the window came back, because its surface outlived the unmap.
 /// Run on an NVIDIA Wayland desktop to cover the driver that crashed:
 /// `cargo test -p gpui_ce_wgpu --lib surface_survives_unmap_and_remap -- --ignored`

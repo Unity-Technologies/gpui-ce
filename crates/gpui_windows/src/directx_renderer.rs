@@ -2602,7 +2602,7 @@ mod tests {
         });
     }
 
-    /// The window-open path with the hardware attempt forced to fail as UNITY-HUB-39QW did:
+    /// The window-open path with the hardware attempt forced to fail, as a removed device did in the field:
     /// the retry builds the renderer on WARP, DirectComposition included, and it draws.
     #[test]
     fn a_renderer_that_fails_on_hardware_opens_on_warp() -> Result<()> {
