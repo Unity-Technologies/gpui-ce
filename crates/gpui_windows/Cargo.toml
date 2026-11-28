@@ -14,7 +14,7 @@ path = "src/gpui_windows.rs"
 
 [features]
 default = ["gpui/default"]
-test-support = ["gpui/test-support", "gpui_wgpu?/test-support"]
+test-support = ["gpui/test-support", "gpui_wgpu?/test-support", "dep:gpui_fonts"]
 render-to-image = ["gpui/render-to-image", "gpui_wgpu?/render-to-image"]
 screen-capture = ["gpui/screen-capture"]
 # Compile in the WGPU renderer beside DirectX. A window opened with
@@ -30,7 +30,7 @@ wgpu = [
 
 [dependencies]
 gpui = { path = "../gpui", version = "=0.4.0-unity.20261125", registry = "unity", package = "gpui-ce", default-features = false }
-gpui_render = { workspace = true, features = ["swash"] }
+gpui_render.workspace = true
 wgsl-rs.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]
@@ -42,6 +42,7 @@ collections.workspace = true
 dunce.workspace = true
 etagere.workspace = true
 futures.workspace = true
+gpui_fonts = { path = "../gpui_ce_fonts", version = "=0.4.0-unity.20261125", registry = "unity", package = "gpui-ce-fonts", optional = true }
 gpui_util.workspace = true
 gpui_parley = { workspace = true, features = ["system-fonts"] }
 image.workspace = true
@@ -52,6 +53,7 @@ rand.workspace = true
 raw-window-handle.workspace = true
 scheduler.workspace = true
 smallvec.workspace = true
+thiserror.workspace = true
 uuid.workspace = true
 # `Win32_UI_Accessibility` for `HIGHCONTRASTW`; accesskit_windows already enables it.
 windows = { workspace = true, features = ["Win32_Graphics_Direct3D11", "Win32_UI_Accessibility"] }
