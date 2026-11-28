@@ -1083,7 +1083,7 @@ impl MetalRenderer {
         // nothing to do
     }
 
-    /// HUB-8754 spike: draw `scene` into a second, transparent layer (the overlay surface)
+    /// Overlay spike: draw `scene` into a second, transparent layer (the overlay surface)
     /// using this renderer's pipelines and atlas. Clears to alpha 0.
     pub fn draw_overlay(&mut self, scene: &Scene, overlay: &CAMetalLayer) {
         // `new_window_layer` leaves device and pixel format to the renderer: without a device

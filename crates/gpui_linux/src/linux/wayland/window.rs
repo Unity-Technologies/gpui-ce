@@ -2280,7 +2280,7 @@ impl PlatformWindow for WaylandWindow {
         } else {
             // The next map must wait for a new configure before presenting another buffer.
             state.pending_frame_callback.take();
-            // The driver must drop its surface before the null attach (HUB-8810).
+            // The driver must drop its surface before the null attach, or NVIDIA EGL aborts on remap.
             if let Some(renderer) = &mut state.renderer {
                 renderer.release_surface();
             }

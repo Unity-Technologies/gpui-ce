@@ -19,7 +19,7 @@ pub use plan::*;
 
 static OVERLAY_MODAL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// HUB-8754 spike: while true, the macOS overlay view claims every click in the window (so an
+/// Overlay spike: while true, the macOS overlay view claims every click in the window (so an
 /// outside click reaches GPUI instead of a native child) and keyboard focus returns to GPUI.
 /// A real design derives this from block-mouse hitboxes instead of an app call.
 pub fn set_overlay_modal(modal: bool) {
@@ -107,7 +107,7 @@ pub struct Scene {
     pub filter_boundaries: Vec<FilterBoundary>,
     render_plan: ScenePlan,
     is_finished: bool,
-    /// HUB-8754 spike: index into `paint_operations` where deferred draws begin.
+    /// Overlay spike: index into `paint_operations` where deferred draws begin.
     overlay_start: Option<usize>,
     animations: Vec<SpriteAnimation>,
 }
@@ -444,7 +444,7 @@ impl Scene {
         }
     }
 
-    /// HUB-8754 spike: split a finished scene into (base, overlay, overlay_rects). The overlay
+    /// Overlay spike: split a finished scene into (base, overlay, overlay_rects). The overlay
     /// holds everything painted by deferred draws (menus, tooltips, popovers).
     pub fn split_overlay(&self) -> Option<(Scene, Scene, Vec<Bounds<ScaledPixels>>)> {
         let start = self.overlay_start?;

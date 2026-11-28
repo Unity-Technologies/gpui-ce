@@ -1,6 +1,6 @@
 # Zed sync ledger: Windows-only gpui commits since b1a7ef0
 
-Fork branch `unity/HUB-0000-zed-sync-20261124-windows`, cut from `unity/hub-consolidated`.
+Synced on a branch cut from `unity/hub-consolidated`.
 
 | Zed PR | Zed commit | Verdict | Reason |
 |---|---|---|---|
