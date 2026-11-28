@@ -1,5 +1,9 @@
 # Generative AI/LLM Policy
 
+> **Fork note:** this policy governs contributions to upstream
+> [gpui-ce/gpui-ce](https://github.com/gpui-ce/gpui-ce). Unity-Technologies/gpui-ce is a
+> downstream fork that carries this file from upstream; changes sent upstream follow it.
+
 Many other projects have written very well articulated understandings of the state of open-source and genAI/LLMs, so this document will not attempt to rearticulate the same points, especially due to limited maintainer bandwidth. Source are linked at the bottom of this document, but please read [Bevy](https://bevy.org/learn/contribute/policies/ai/), [Godot](https://godotengine.org/article/contribution-policy-2026/), and [Rust-lang](https://blog.rust-lang.org/inside-rust/2026/08/05/rust-langrust-is-adopting-an-llm-policy/) articles for a basic rundown of the environment and struggles of open-source projects with a small maintainer team.
 
 Much of this text has been adapted from the source documents, as is the way of open-source.
