@@ -2590,23 +2590,32 @@ fn build_pipeline_states(
 
 /// Runs `work` on every item on its own thread and returns the results in item order.
 /// The first failure in item order wins, so the reported error does not depend on timing.
+/// Every thread is joined before any error is returned, so a worker's panic is never lost.
+/// An item whose thread the OS refuses to start runs on the calling thread instead.
 fn in_parallel<T: Sync, R: Send>(
     items: &[T],
     work: impl Fn(&T) -> Result<R, MetalRendererError> + Sync,
 ) -> Result<Vec<R>, MetalRendererError> {
+    let run = |item: &T| objc2::rc::autoreleasepool(|_| work(item));
     std::thread::scope(|scope| {
-        let handles: Vec<_> = items
+        let started: Vec<_> = items
             .iter()
-            .map(|item| scope.spawn(|| objc2::rc::autoreleasepool(|_| work(item))))
-            .collect();
-        handles
-            .into_iter()
-            .map(|handle| {
-                handle
-                    .join()
-                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            .map(|item| {
+                std::thread::Builder::new()
+                    .spawn_scoped(scope, move || run(item))
+                    .map_err(|_| item)
             })
-            .collect()
+            .collect();
+        let results: Vec<_> = started
+            .into_iter()
+            .map(|started| match started {
+                Ok(handle) => handle
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
+                Err(item) => run(item),
+            })
+            .collect();
+        results.into_iter().collect()
     })
 }
 
@@ -2722,6 +2731,18 @@ mod tests {
         pattern_slash, px, solid_background, white,
     };
     use std::borrow::Cow;
+
+    #[test]
+    fn a_worker_panic_surfaces_even_after_an_earlier_error() {
+        let panic = std::panic::catch_unwind(|| {
+            in_parallel::<i32, ()>(&[0, 1], |&item| match item {
+                0 => Err(MetalRendererError::new(None, "compiling", "refused")),
+                _ => panic!("worker panicked"),
+            })
+        })
+        .expect_err("the worker's panic propagates");
+        assert_eq!(panic.downcast_ref::<&str>(), Some(&"worker panicked"));
+    }
 
     #[test]
     fn display_link_mode_consumes_and_clears_drawables() {
