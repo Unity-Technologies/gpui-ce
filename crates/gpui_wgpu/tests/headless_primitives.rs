@@ -828,3 +828,49 @@ fn opaque_prepass_keeps_every_pixel() {
     }
     assert!(differing.is_empty(), "pixels differ: {differing:?}");
 }
+
+/// The opaque fills draw before the batches they were planned after, so the instance
+/// padding between batches lands elsewhere than planned. With a 248-byte quad and 128-byte
+/// glyphs, one rounded card under 29 glyphs needs 8 more bytes than the planned order.
+#[test]
+fn batches_fit_when_drawn_in_another_order_than_planned() {
+    let mut renderer = WgpuHeadlessRenderer::new().expect("headless renderer");
+    let glyph = tile(
+        &renderer,
+        AtlasKey::Svg(RenderSvgParams {
+            path: "test-glyph".into(),
+            size: Size {
+                width: DevicePixels(8),
+                height: DevicePixels(8),
+            },
+        }),
+        vec![255; 64],
+    );
+    let white = gpui::rgb_to_hsla(gpui::rgb(0xffffff));
+    let mut scene = Scene::default();
+    scene.insert_primitive(Quad {
+        bounds: bounds(0.0, 0.0, 310.0, 100.0),
+        content_mask: full_mask(),
+        background: solid_background(gpui::rgb_to_hsla(gpui::rgb(0x202428))),
+        corner_radii: Corners::all(ScaledPixels(8.0)),
+        ..Default::default()
+    });
+    for index in 0..29 {
+        scene.insert_primitive(MonochromeSprite {
+            order: 0,
+            padding: 0,
+            bounds: bounds(10.0 + index as f32 * 9.0, 40.0, 8.0, 8.0),
+            content_mask: full_mask(),
+            color: white.into(),
+            tile: glyph,
+            transformation: Default::default(),
+        });
+    }
+    scene.finish();
+    assert_eq!(scene.render_plan().opaque_quads(0).len(), 1);
+
+    let image = renderer
+        .render_scene_to_image(&scene, TARGET)
+        .expect("the frame must fit the storage planned for it");
+    assert_eq!(image.get_pixel(12, 42).0, [255, 255, 255, 255]);
+}
