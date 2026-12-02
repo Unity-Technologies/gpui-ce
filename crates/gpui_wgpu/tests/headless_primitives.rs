@@ -862,7 +862,7 @@ fn batches_fit_when_drawn_in_another_order_than_planned() {
             bounds: bounds(10.0 + index as f32 * 9.0, 40.0, 8.0, 8.0),
             content_mask: full_mask(),
             color: white.into(),
-            tile: glyph.clone(),
+            tile: glyph,
             transformation: Default::default(),
         });
     }
