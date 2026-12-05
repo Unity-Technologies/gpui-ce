@@ -362,7 +362,7 @@ xim = { package = "zed-xim", version = "0.4.0-zed" }
 xkbcommon = { version = "0.9.0", default-features = false }
 
 [workspace.dependencies.windows]
-version = "0.62.2"
+version = "0.101.0"
 features = [
   "Foundation_Numerics",
   "Globalization_DateTimeFormatting",
