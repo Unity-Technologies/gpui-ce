@@ -694,6 +694,7 @@ impl<T: 'static> Entity<T> {
     /// # });
     /// ```
     #[inline]
+    #[track_caller]
     pub fn update<R, C: AppContext>(
         &self,
         cx: &mut C,
@@ -730,6 +731,7 @@ impl<T: 'static> Entity<T> {
     /// assert_eq!(name.read(cx), "published");
     /// # });
     /// ```
+    #[track_caller]
     pub fn write<C: AppContext>(&self, cx: &mut C, value: T) {
         self.update(cx, |entity, cx| {
             *entity = value;
@@ -1074,6 +1076,7 @@ impl<T: 'static> WeakEntity<T> {
     /// # });
     /// ```
     #[inline(always)]
+    #[track_caller]
     pub fn update<C, R>(
         &self,
         cx: &mut C,

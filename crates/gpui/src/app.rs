@@ -4444,7 +4444,7 @@ pub struct KeystrokeEvent {
 
 /// A mutable borrow of an entity's state, taken out of GPUI while the borrow is alive.
 pub struct GpuiBorrow<'a, T> {
-    inner: Option<Lease<T>>,
+    lease: std::mem::ManuallyDrop<Lease<T>>,
     app: &'a mut App,
 }
 
@@ -4453,7 +4453,7 @@ impl<'a, T: 'static> GpuiBorrow<'a, T> {
         app.start_update();
         let lease = app.entities.lease(&inner);
         Self {
-            inner: Some(lease),
+            lease: std::mem::ManuallyDrop::new(lease),
             app,
         }
     }
@@ -4461,13 +4461,13 @@ impl<'a, T: 'static> GpuiBorrow<'a, T> {
 
 impl<'a, T: 'static> std::borrow::Borrow<T> for GpuiBorrow<'a, T> {
     fn borrow(&self) -> &T {
-        self.inner.as_ref().unwrap().borrow()
+        &self.lease
     }
 }
 
 impl<'a, T: 'static> std::borrow::BorrowMut<T> for GpuiBorrow<'a, T> {
     fn borrow_mut(&mut self) -> &mut T {
-        self.inner.as_mut().unwrap().borrow_mut()
+        &mut self.lease
     }
 }
 
@@ -4475,19 +4475,20 @@ impl<'a, T: 'static> std::ops::Deref for GpuiBorrow<'a, T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
-        self.inner.as_ref().unwrap()
+        &self.lease
     }
 }
 
 impl<'a, T: 'static> std::ops::DerefMut for GpuiBorrow<'a, T> {
     fn deref_mut(&mut self) -> &mut T {
-        self.inner.as_mut().unwrap()
+        &mut self.lease
     }
 }
 
 impl<'a, T> Drop for GpuiBorrow<'a, T> {
     fn drop(&mut self) {
-        let lease = self.inner.take().unwrap();
+        // SAFETY: the lease is taken once, here, and never used again.
+        let lease = unsafe { std::mem::ManuallyDrop::take(&mut self.lease) };
         self.app.notify(lease.id);
         self.app.entities.end_lease(lease);
         self.app.finish_update();
