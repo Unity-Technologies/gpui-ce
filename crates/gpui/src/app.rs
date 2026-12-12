@@ -2623,7 +2623,7 @@ impl App {
     /// platform to relaunch it.
     ///
     /// The relaunch uses the path from [`App::set_restart_path`] and the arguments from
-    /// [`Application::with_restart_arguments`].
+    /// [`App::set_restart_arguments`] or [`Application::with_restart_arguments`].
     pub fn restart(&mut self) {
         self.restart_observers
             .clone()
@@ -2637,6 +2637,12 @@ impl App {
     /// Sets the executable path that [`App::restart`] launches. The path is used once, by the next restart.
     pub fn set_restart_path(&mut self, path: PathBuf) {
         self.restart_path = Some(path);
+    }
+
+    /// Sets the arguments that [`App::restart`] passes, replacing those set with
+    /// [`Application::with_restart_arguments`].
+    pub fn set_restart_arguments(&mut self, arguments: Vec<OsString>) {
+        self.restart_arguments = arguments;
     }
 
     /// Returns the app's HTTP client. See [`Application::with_http_client`].
@@ -4779,6 +4785,22 @@ mod test {
 
         let (path, restart_arguments) = restart.await.expect("restart was not requested");
         assert_eq!(path, Some(restart_path));
+        assert_eq!(restart_arguments, arguments);
+    }
+
+    #[gpui::test]
+    async fn test_restart_arguments_can_be_set_after_launch(cx: &mut TestAppContext) {
+        let _application = super::Application(cx.app.clone())
+            .with_restart_arguments(vec![OsString::from("--launch-argument")]);
+        let arguments = vec![OsString::from("app://open-after-restart")];
+        let restart = cx.expect_restart();
+
+        cx.update(|cx| {
+            cx.set_restart_arguments(arguments.clone());
+            cx.restart();
+        });
+
+        let (_, restart_arguments) = restart.await.expect("restart was not requested");
         assert_eq!(restart_arguments, arguments);
     }
 

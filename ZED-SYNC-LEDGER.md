@@ -236,3 +236,4 @@
 | 579a992fa0 | #67636 | gpui: Reduce workspace dependencies (#67636) | skip | Zed crate-extraction refactor; the fork already has its own crate graph (gpui_ce_collections, gpui_ce_util) and sum_tree already uses tracing directly |
 | 7c1eaaa367 | #66470 | gpui: Use four-space tab intervals on Windows and Apple (#66470) | skip | CoreText and DirectWrite tab stops only; the fork shapes with Parley |
 | 7bd9ab53a1 | #67655 | gpui_wgpu: Fix panic on OOM during surface configuration (#67655) | adapt | OutOfMemory error scope added around the fork's surface probe in create_device_for_surface; macOS check passes |
+| 356a43efb8 | #67671 | gpui: Add App::set_restart_arguments (#67671) | adapt | App::set_restart_arguments and its test placed next to the fork's set_restart_path; restart() docs name both sources |
