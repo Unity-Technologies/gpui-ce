@@ -229,3 +229,4 @@
 | a733bee245 | #67585 | gpui: Track entity update callers in GPUI borrow diagnostics (#67585) | take | track_caller on Entity::update/write, WeakEntity::update and AppContext::update_entity, so the fork's lease diagnostics name the caller |
 | 77228009dd | #67443 | gpui: Add BoundsTree test suite (#67443) | adapt | test suite and corner-stored NodeBounds taken; the fork's insert_above_all converts its bounds too, and the tests import rand 0.10's Rng next to RngExt; 19 bounds_tree tests pass |
 | cd585371e8 | #67423 | gpui: Bump resvg and usvg to 0.49 to fix an SVG filter crash (#67423) | adapt | fork already on resvg/usvg 0.51 and tiny-skia-path 0.12; took the usvg svgz feature and both regression tests (displacement-map filter, gzip SVG) using the fork's AssetRegistry constructor |
+| 46375fbf64 | #66866 | gpui_linux: Fix X11 file drop position with display scaling (#66866) | take | clean; Linux not compiled locally |
