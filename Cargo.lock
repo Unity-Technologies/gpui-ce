@@ -6762,6 +6762,7 @@ dependencies = [
  "base64 0.23.1",
  "data-url",
  "filtra_types",
+ "flate2",
  "fontdb",
  "harfrust 0.16.2",
  "imagesize",

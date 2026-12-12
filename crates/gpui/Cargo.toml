@@ -106,7 +106,7 @@ resvg = { workspace = true, features = [
   "raster-images",
 ] }
 rust-embed = { workspace = true, optional = true }
-usvg.workspace = true
+usvg = { workspace = true, features = ["svgz"] }
 skrifa.workspace = true
 linebender_resource_handle.workspace = true
 schemars.workspace = true
