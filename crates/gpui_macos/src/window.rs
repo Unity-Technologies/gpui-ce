@@ -3481,6 +3481,9 @@ unsafe extern "C" fn handle_view_event(this: &Objc2Object, _: Sel, native_event:
         }
         _ => {}
     }
+    if lock.native_views.is_delivering_press_kept_by_gpui() {
+        return;
+    }
     let event = unsafe { platform_input_from_native(native_event.cast(), Some(window_height)) };
 
     if let Some(mut event) = event {
