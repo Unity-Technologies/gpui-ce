@@ -1149,6 +1149,19 @@ impl VisualTestContext {
             .clone()
     }
 
+    /// Returns the last file previewed in this window and its dismiss keystrokes, as set by
+    /// [`Window::preview_file`](crate::Window::preview_file).
+    pub fn previewed_file(
+        &mut self,
+    ) -> Option<(std::path::PathBuf, Vec<crate::KeybindingKeystroke>)> {
+        self.cx
+            .test_window(self.window)
+            .0
+            .lock()
+            .previewed_file
+            .clone()
+    }
+
     /// Sends a space-separated list of keystrokes to this window, then runs pending tasks.
     ///
     /// This is [`TestAppContext::simulate_keystrokes`] for this window. The same rules
