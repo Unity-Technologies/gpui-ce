@@ -708,168 +708,26 @@ impl MetalRenderer {
         // https://developer.apple.com/documentation/metal/mtlgpufamily
         let is_apple_gpu = device.supportsFamily(MTLGPUFamily::Apple1);
 
-        // Compile the Naga-generated MSL with the device's runtime compiler, deduplicating
-        // per source so each module compiles exactly once.
-        let mut libraries: Vec<(&'static str, Retained<MtlLibrary>)> = Vec::new();
-        let mut library_for =
-            |shader: &'static NativeShader| -> Result<Retained<MtlLibrary>, MetalRendererError> {
-                let source = msl_for(shader);
-                if let Some((_, library)) = libraries
-                    .iter()
-                    .find(|(registered, _)| *registered == source)
-                {
-                    return Ok(library.clone());
-                }
-                let library = compile_library(&device, shader.label, source)?;
-                libraries.push((source, library.clone()));
-                Ok(library)
-            };
-
-        let mut pipeline = |label: &str| -> Result<
-            (&'static NativeShader, Retained<MtlLibrary>),
-            MetalRendererError,
-        > {
-            let shader = native_shader(label);
-            Ok((shader, library_for(shader)?))
-        };
-
-        let (path_tiles_shader, path_tiles_library) = pipeline("path_tiles")?;
-        let path_tiles_pipeline_state = build_pipeline_state(
-            &device,
-            &path_tiles_library,
-            path_tiles_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (shadows_shader, shadows_library) = pipeline("shadows")?;
-        let shadows_pipeline_state = build_pipeline_state(
-            &device,
-            &shadows_library,
-            shadows_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (smoothed_shadows_shader, smoothed_shadows_library) = pipeline("smoothed_shadows")?;
-        let smoothed_shadows_pipeline_state = build_pipeline_state(
-            &device,
-            &smoothed_shadows_library,
-            smoothed_shadows_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (quads_shader, quads_library) = pipeline("quads")?;
-        let quads_pipeline_state = build_pipeline_state(
-            &device,
-            &quads_library,
-            quads_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (smoothed_quads_shader, smoothed_quads_library) = pipeline("smoothed_quads")?;
-        let smoothed_quads_pipeline_state = build_pipeline_state(
-            &device,
-            &smoothed_quads_library,
-            smoothed_quads_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (opaque_quads_shader, opaque_quads_library) = pipeline("opaque_quads")?;
-        let opaque_quads_pipeline_state = new_pipeline_state(
-            &device,
-            opaque_quads_shader,
-            &*new_pipeline_descriptor(
-                &device,
-                &opaque_quads_library,
-                opaque_quads_shader,
-                MTLPixelFormat::BGRA8Unorm,
-                Blend::None,
-                true,
-            )?,
-        )?;
+        let [
+            path_tiles_pipeline_state,
+            shadows_pipeline_state,
+            smoothed_shadows_pipeline_state,
+            quads_pipeline_state,
+            smoothed_quads_pipeline_state,
+            opaque_quads_pipeline_state,
+            underlines_pipeline_state,
+            monochrome_sprites_pipeline_state,
+            polychrome_sprites_pipeline_state,
+            smoothed_polychrome_sprites_pipeline_state,
+            surfaces_pipeline_state,
+            native_views_pipeline_state,
+            blur_downsample_pipeline_state,
+            blur_pipeline_state,
+            blur_composite_pipeline_state,
+            smoothed_blur_composite_pipeline_state,
+        ] = build_pipeline_states(&device, msl_for)?;
         let depth_write_state = build_depth_stencil_state(&device, true)?;
         let depth_test_state = build_depth_stencil_state(&device, false)?;
-        let (underlines_shader, underlines_library) = pipeline("underlines")?;
-        let underlines_pipeline_state = build_pipeline_state(
-            &device,
-            &underlines_library,
-            underlines_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (monochrome_shader, monochrome_library) = pipeline("monochrome_sprites")?;
-        let monochrome_sprites_pipeline_state = build_pipeline_state(
-            &device,
-            &monochrome_library,
-            monochrome_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (polychrome_shader, polychrome_library) = pipeline("polychrome_sprites")?;
-        let polychrome_sprites_pipeline_state = build_pipeline_state(
-            &device,
-            &polychrome_library,
-            polychrome_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (smoothed_polychrome_shader, smoothed_polychrome_library) =
-            pipeline("smoothed_polychrome_sprites")?;
-        let smoothed_polychrome_sprites_pipeline_state = build_pipeline_state(
-            &device,
-            &smoothed_polychrome_library,
-            smoothed_polychrome_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (surfaces_shader, surfaces_library) = pipeline("surfaces")?;
-        let surfaces_pipeline_state = new_pipeline_state(
-            &device,
-            surfaces_shader,
-            &*new_pipeline_descriptor(
-                &device,
-                &surfaces_library,
-                surfaces_shader,
-                MTLPixelFormat::BGRA8Unorm,
-                Blend::Premultiplied,
-                true,
-            )?,
-        )?;
-        // Blending is off so that the transparent output replaces what was drawn beneath it.
-        // It depth-tests at its batch's pinned depth like any other batch, so it erases what
-        // was painted before the view and stays under what is painted after it.
-        let (native_views_shader, native_views_library) = pipeline("native_views")?;
-        let native_views_descriptor = new_pipeline_descriptor(
-            &device,
-            &native_views_library,
-            native_views_shader,
-            MTLPixelFormat::BGRA8Unorm,
-            Blend::None,
-            true,
-        )?;
-        let native_views_pipeline_state =
-            new_pipeline_state(&device, native_views_shader, &native_views_descriptor)?;
-        let (blur_downsample_shader, blur_downsample_library) = pipeline("blur_downsample")?;
-        let blur_downsample_pipeline_state = build_blur_pipeline_state(
-            &device,
-            &blur_downsample_library,
-            blur_downsample_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (blur_shader, blur_library) = pipeline("blur")?;
-        let blur_pipeline_state = build_blur_pipeline_state(
-            &device,
-            &blur_library,
-            blur_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        // Premultiplied blend (One / OneMinusSourceAlpha) — the composite outputs a premultiplied
-        // blurred sample; straight-alpha blending would darken the faded edges.
-        let (blur_composite_shader, blur_composite_library) = pipeline("blur_composite")?;
-        let blur_composite_pipeline_state = build_path_sprite_pipeline_state(
-            &device,
-            &blur_composite_library,
-            blur_composite_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
-        let (smoothed_blur_composite_shader, smoothed_blur_composite_library) =
-            pipeline("smoothed_blur_composite")?;
-        let smoothed_blur_composite_pipeline_state = build_path_sprite_pipeline_state(
-            &device,
-            &smoothed_blur_composite_library,
-            smoothed_blur_composite_shader,
-            MTLPixelFormat::BGRA8Unorm,
-        )?;
 
         let sampler_descriptor = MTLSamplerDescriptor::new();
         sampler_descriptor.setMinFilter(MTLSamplerMinMagFilter::Linear);
@@ -2645,45 +2503,120 @@ fn new_pipeline_descriptor(
     Ok(descriptor)
 }
 
-fn build_pipeline_state(
-    device: &MtlDevice,
-    library: &MtlLibrary,
-    shader: &NativeShader,
-    pixel_format: MTLPixelFormat,
-) -> Result<Retained<MtlPipeline>, MetalRendererError> {
-    let descriptor =
-        new_pipeline_descriptor(device, library, shader, pixel_format, Blend::Straight, true)?;
-    new_pipeline_state(device, shader, &descriptor)
+/// One render pipeline the renderer builds up front, all drawing into `BGRA8Unorm`.
+struct PipelineSpec {
+    label: &'static str,
+    blend: Blend,
+    /// Drawn inside a scene pass, so it declares the scene's depth attachment.
+    scene_depth: bool,
 }
 
-fn build_path_sprite_pipeline_state(
-    device: &MtlDevice,
-    library: &MtlLibrary,
-    shader: &NativeShader,
-    pixel_format: MTLPixelFormat,
-) -> Result<Retained<MtlPipeline>, MetalRendererError> {
-    let descriptor = new_pipeline_descriptor(
-        device,
-        library,
-        shader,
-        pixel_format,
-        Blend::Premultiplied,
-        false,
-    )?;
-    new_pipeline_state(device, shader, &descriptor)
+const fn spec(label: &'static str, blend: Blend, scene_depth: bool) -> PipelineSpec {
+    PipelineSpec {
+        label,
+        blend,
+        scene_depth,
+    }
 }
 
-// Blur downsample/gaussian passes overwrite their target (no blending). The composite pass
-// uses the normal alpha-blending pipeline (`build_path_sprite_pipeline_state`) instead.
-fn build_blur_pipeline_state(
+const PIPELINES: [PipelineSpec; 16] = [
+    spec("path_tiles", Blend::Straight, true),
+    spec("shadows", Blend::Straight, true),
+    spec("smoothed_shadows", Blend::Straight, true),
+    spec("quads", Blend::Straight, true),
+    spec("smoothed_quads", Blend::Straight, true),
+    spec("opaque_quads", Blend::None, true),
+    spec("underlines", Blend::Straight, true),
+    spec("monochrome_sprites", Blend::Straight, true),
+    spec("polychrome_sprites", Blend::Straight, true),
+    spec("smoothed_polychrome_sprites", Blend::Straight, true),
+    spec("surfaces", Blend::Premultiplied, true),
+    // Blending is off so that the transparent output replaces what was drawn beneath it.
+    // It depth-tests at its batch's pinned depth like any other batch, so it erases what
+    // was painted before the view and stays under what is painted after it.
+    spec("native_views", Blend::None, true),
+    // Blur downsample/gaussian passes overwrite their target (no blending).
+    spec("blur_downsample", Blend::None, false),
+    spec("blur", Blend::None, false),
+    // The composite outputs a premultiplied blurred sample; straight-alpha blending
+    // would darken the faded edges.
+    spec("blur_composite", Blend::Premultiplied, false),
+    spec("smoothed_blur_composite", Blend::Premultiplied, false),
+];
+
+/// Compiles each distinct shader library, then builds every pipeline in `PIPELINES`
+/// order. Both steps run on parallel threads: Metal's compiler service takes concurrent
+/// requests, so a cold shader cache costs about the slowest compile, not their sum.
+fn build_pipeline_states(
     device: &MtlDevice,
-    library: &MtlLibrary,
-    shader: &NativeShader,
-    pixel_format: MTLPixelFormat,
-) -> Result<Retained<MtlPipeline>, MetalRendererError> {
-    let descriptor =
-        new_pipeline_descriptor(device, library, shader, pixel_format, Blend::None, false)?;
-    new_pipeline_state(device, shader, &descriptor)
+    msl_for: impl Fn(&'static NativeShader) -> &'static str,
+) -> Result<[Retained<MtlPipeline>; PIPELINES.len()], MetalRendererError> {
+    let shaders = PIPELINES
+        .each_ref()
+        .map(|pipeline| native_shader(pipeline.label));
+    let sources = shaders.map(&msl_for);
+
+    // Shaders that share a source share one library, named after the first of them.
+    let mut distinct: Vec<(&'static str, &'static str)> = Vec::new();
+    for (shader, source) in shaders.iter().zip(sources) {
+        if !distinct.iter().any(|(_, known)| *known == source) {
+            distinct.push((shader.label, source));
+        }
+    }
+    let libraries = in_parallel(&distinct, |(label, source)| {
+        compile_library(device, label, source)
+    })?;
+
+    let jobs: Vec<_> = PIPELINES.iter().zip(shaders).zip(sources).collect();
+    let pipelines = in_parallel(&jobs, |((pipeline, shader), source)| {
+        let index = distinct
+            .iter()
+            .position(|(_, known)| known == source)
+            .expect("every source was compiled");
+        let descriptor = new_pipeline_descriptor(
+            device,
+            &libraries[index],
+            shader,
+            MTLPixelFormat::BGRA8Unorm,
+            pipeline.blend,
+            pipeline.scene_depth,
+        )?;
+        new_pipeline_state(device, shader, &descriptor)
+    })?;
+    Ok(pipelines
+        .try_into()
+        .unwrap_or_else(|_| unreachable!("one pipeline per spec")))
+}
+
+/// Runs `work` on every item on its own thread and returns the results in item order.
+/// The first failure in item order wins, so the reported error does not depend on timing.
+/// Every thread is joined before any error is returned, so a worker's panic is never lost.
+/// An item whose thread the OS refuses to start runs on the calling thread instead.
+fn in_parallel<T: Sync, R: Send>(
+    items: &[T],
+    work: impl Fn(&T) -> Result<R, MetalRendererError> + Sync,
+) -> Result<Vec<R>, MetalRendererError> {
+    let run = |item: &T| objc2::rc::autoreleasepool(|_| work(item));
+    std::thread::scope(|scope| {
+        let started: Vec<_> = items
+            .iter()
+            .map(|item| {
+                std::thread::Builder::new()
+                    .spawn_scoped(scope, move || run(item))
+                    .map_err(|_| item)
+            })
+            .collect();
+        let results: Vec<_> = started
+            .into_iter()
+            .map(|started| match started {
+                Ok(handle) => handle
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
+                Err(item) => run(item),
+            })
+            .collect();
+        results.into_iter().collect()
+    })
 }
 
 /// Both depth states pass only fragments closer than the depth buffer, which clears to zero:
@@ -2800,6 +2733,18 @@ mod tests {
     use std::borrow::Cow;
 
     #[test]
+    fn a_worker_panic_surfaces_even_after_an_earlier_error() {
+        let panic = std::panic::catch_unwind(|| {
+            in_parallel::<i32, ()>(&[0, 1], |&item| match item {
+                0 => Err(MetalRendererError::new(None, "compiling", "refused")),
+                _ => panic!("worker panicked"),
+            })
+        })
+        .expect_err("the worker's panic propagates");
+        assert_eq!(panic.downcast_ref::<&str>(), Some(&"worker panicked"));
+    }
+
+    #[test]
     fn display_link_mode_consumes_and_clears_drawables() {
         let mut scene = Scene::default();
         scene.finish();
@@ -2887,6 +2832,52 @@ mod tests {
             "the compiler's error text is kept"
         );
         assert!(error.to_string().contains(&device_name));
+    }
+
+    #[test]
+    fn each_pipeline_field_holds_the_shader_it_is_named_for() {
+        let pool = Arc::new(Mutex::new(InstanceBufferPool::default()));
+        let renderer = MetalRenderer::new_headless(pool).unwrap();
+        let fields = [
+            ("path_tiles", &renderer.path_tiles_pipeline_state),
+            ("shadows", &renderer.shadows_pipeline_state),
+            (
+                "smoothed_shadows",
+                &renderer.smoothed_shadows_pipeline_state,
+            ),
+            ("quads", &renderer.quads_pipeline_state),
+            ("smoothed_quads", &renderer.smoothed_quads_pipeline_state),
+            ("opaque_quads", &renderer.opaque_quads_pipeline_state),
+            ("underlines", &renderer.underlines_pipeline_state),
+            (
+                "monochrome_sprites",
+                &renderer.monochrome_sprites_pipeline_state,
+            ),
+            (
+                "polychrome_sprites",
+                &renderer.polychrome_sprites_pipeline_state,
+            ),
+            (
+                "smoothed_polychrome_sprites",
+                &renderer.smoothed_polychrome_sprites_pipeline_state,
+            ),
+            ("surfaces", &renderer.surfaces_pipeline_state),
+            ("native_views", &renderer.native_views_pipeline_state),
+            ("blur_downsample", &renderer.blur_downsample_pipeline_state),
+            ("blur", &renderer.blur_pipeline_state),
+            ("blur_composite", &renderer.blur_composite_pipeline_state),
+            (
+                "smoothed_blur_composite",
+                &renderer.smoothed_blur_composite_pipeline_state,
+            ),
+        ];
+        assert_eq!(fields.len(), PIPELINES.len());
+        for (expected, pipeline) in fields {
+            assert_eq!(
+                pipeline.label().map(|label| label.to_string()).as_deref(),
+                Some(expected)
+            );
+        }
     }
 
     #[test]

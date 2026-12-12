@@ -246,11 +246,16 @@ impl FrameRequirements {
                 storage_bytes = storage_bytes.saturating_add(stride.saturating_mul(count as u64));
             }
         }
+        // Each scene pass draws its opaque fills before the batches planned ahead of them, and
+        // a batch's padding depends on what precedes it, so each batch reserves the most
+        // padding any order could need.
         let mut reserve = |element_size: usize, count: usize| {
             if count > 0 {
                 let stride = element_size as u64;
-                storage_bytes = storage_bytes.next_multiple_of(transport.batch_alignment(stride));
-                storage_bytes = storage_bytes.saturating_add(stride.saturating_mul(count as u64));
+                let padding = transport.batch_alignment(stride) - 1;
+                storage_bytes = storage_bytes
+                    .saturating_add(padding)
+                    .saturating_add(stride.saturating_mul(count as u64));
                 instance_batches += 1;
             }
         };
@@ -299,7 +304,8 @@ impl FrameRequirements {
         );
 
         Self {
-            storage_bytes,
+            // Queue writes cover whole multiples of the copy alignment.
+            storage_bytes: storage_bytes.next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT),
             instance_batches,
             uniforms: FrameUniformRequirements {
                 filter_count: FILTER_UNIFORMS_PER_COMPOSITE
