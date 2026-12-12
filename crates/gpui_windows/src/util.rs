@@ -19,6 +19,7 @@ use windows::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW, HIGHCONTRASTW_FLAGS},
             WindowsAndMessaging::*,
         },
+        System::SystemInformation::OSVERSIONINFOW,
     },
     core::BOOL,
 };
@@ -268,4 +269,20 @@ mod tests {
             ContrastPreference::Forced
         );
     }
+}
+
+/// Returns the build number of the running Windows OS, or 0 if it can't be determined.
+pub(crate) fn windows_build_number() -> u32 {
+    let mut version = OSVERSIONINFOW {
+        dwOSVersionInfoSize: std::mem::size_of::<OSVERSIONINFOW>() as u32,
+        ..Default::default()
+    };
+    // `RtlGetVersion` is used over `GetVersionEx`, which lies about the version for
+    // applications that aren't manifested for it.
+    let status = unsafe { windows::Wdk::System::SystemServices::RtlGetVersion(&mut version) };
+    if let Err(error) = status.ok() {
+        log::error!("Failed to query the Windows version: {error}");
+        return 0;
+    }
+    version.dwBuildNumber
 }
