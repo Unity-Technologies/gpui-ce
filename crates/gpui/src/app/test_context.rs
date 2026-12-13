@@ -1287,6 +1287,13 @@ impl VisualTestContext {
         self.update(|window, _| window.rendered_frame.debug_bounds.get(selector).copied())
     }
 
+    /// Simulates a screen reader connecting to this window.
+    pub fn simulate_accessibility_activation(&mut self) {
+        self.test_window(self.window)
+            .simulate_accessibility_activation();
+        self.background_executor.run_until_parked();
+    }
+
     /// Lays out and paints `f`'s element as a root at `origin`, within `space`.
     ///
     /// Use this to paint an element on its own, without a root view. It returns the
