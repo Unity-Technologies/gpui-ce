@@ -5,7 +5,7 @@ use crate::{
     SharedString, SharedUri, StyleRefinement, Styled, Task, Window, decode_gif_image,
     decode_static_image, decode_webp_image, px,
 };
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 
 use futures::Future;
 use gpui_util::ResultExt;
@@ -13,7 +13,7 @@ use image::{ImageError, ImageFormat};
 use scheduler::Instant;
 use std::{
     fs,
-    io::{self},
+    io::{self, Read as _},
     ops::{Deref, DerefMut},
     path::{Path, PathBuf},
     str::FromStr,
@@ -28,6 +28,10 @@ use super::{Stateful, StatefulInteractiveElement};
 ///
 /// An image that finishes within this delay never shows the placeholder, so fast loads don't flash.
 pub const LOADING_DELAY: Duration = Duration::from_millis(200);
+
+const MAX_REMOTE_IMAGE_BYTES: u64 = 32 * 1024 * 1024; // 32 MiB
+
+const MAX_LOCAL_IMAGE_BYTES: u64 = 128 * 1024 * 1024; // 128 MiB
 
 /// The asset loader that [`img`] uses for [`ImageSource::Resource`] sources: URLs, file paths and
 /// [`crate::AssetRegistry`] entries.
@@ -741,7 +745,7 @@ impl Asset for ImageAssetLoader {
         let asset_registry = cx.assets().clone();
         async move {
             let bytes = match source.clone() {
-                Resource::Path(uri) => fs::read(uri.as_ref())?,
+                Resource::Path(path) => read_local_image(&path, MAX_LOCAL_IMAGE_BYTES)?,
                 Resource::Uri(uri) => {
                     use anyhow::Context as _;
 
@@ -749,17 +753,7 @@ impl Asset for ImageAssetLoader {
                         .get(uri.as_ref(), true)
                         .await
                         .with_context(|| format!("loading image asset from {uri:?}"))?;
-                    if !response.status.is_success() {
-                        let mut error_body = String::from_utf8_lossy(&response.body).into_owned();
-                        let first_line = error_body.lines().next().unwrap_or("").trim_end();
-                        error_body.truncate(first_line.len());
-                        return Err(ImageCacheError::BadStatus {
-                            uri,
-                            status: response.status,
-                            body: error_body,
-                        });
-                    }
-                    response.body
+                    remote_image_body(&uri, response, MAX_REMOTE_IMAGE_BYTES)?
                 }
                 Resource::Embedded(path) => {
                     let data = asset_registry.load(&path);
@@ -788,6 +782,70 @@ impl Asset for ImageAssetLoader {
             }
         }
     }
+}
+
+fn read_local_image(path: &Path, max_bytes: u64) -> Result<Vec<u8>, ImageCacheError> {
+    let too_large = || {
+        io::Error::new(
+            io::ErrorKind::FileTooLarge,
+            format!(
+                "image file {} exceeds the limit of {max_bytes} bytes",
+                path.display()
+            ),
+        )
+    };
+
+    // Opening a named pipe can block forever, so check the file type first.
+    let metadata = fs::metadata(path)?;
+    if !metadata.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("image path {} is not a regular file", path.display()),
+        )
+        .into());
+    }
+    if metadata.len() > max_bytes {
+        return Err(too_large().into());
+    }
+
+    // The file can grow after the metadata check, so cap the read too.
+    let file = fs::File::open(path)?;
+    let bytes = read_at_most(file, max_bytes, metadata.len() as usize)?.ok_or_else(too_large)?;
+    Ok(bytes)
+}
+
+/// Returns `None` if `reader` holds more than `max_bytes`. Reads at most one byte past the limit.
+fn read_at_most(
+    reader: impl io::Read,
+    max_bytes: u64,
+    capacity: usize,
+) -> io::Result<Option<Vec<u8>>> {
+    let mut bytes = Vec::with_capacity(capacity);
+    reader.take(max_bytes + 1).read_to_end(&mut bytes)?;
+    Ok((bytes.len() as u64 <= max_bytes).then_some(bytes))
+}
+
+/// Checks a fetched image response. The app's `HttpClient` returns whole bodies, so an
+/// oversized image is downloaded before it is rejected, but it is never decoded.
+fn remote_image_body(
+    uri: &SharedUri,
+    response: crate::http_client::HttpResponse,
+    max_bytes: u64,
+) -> Result<Vec<u8>, ImageCacheError> {
+    if !response.status.is_success() {
+        let mut body = String::from_utf8_lossy(&response.body).into_owned();
+        let first_line = body.lines().next().unwrap_or("").trim_end();
+        body.truncate(first_line.len());
+        return Err(ImageCacheError::BadStatus {
+            uri: uri.clone(),
+            status: response.status,
+            body,
+        });
+    }
+    if response.body.len() as u64 > max_bytes {
+        return Err(anyhow!("image at {uri} exceeds the limit of {max_bytes} bytes").into());
+    }
+    Ok(response.body)
 }
 
 /// Why an image failed to load or decode.
@@ -1095,4 +1153,106 @@ mod tests {
                 .into_any_element()
         });
     }
+
+    const CRATE_MANIFEST_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+
+    fn io_error_kind(result: Result<Vec<u8>, ImageCacheError>) -> io::ErrorKind {
+        match result {
+            Err(ImageCacheError::Io(error)) => error.kind(),
+            other => panic!("expected an IO error, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn local_image_within_limit_is_read() {
+        let path = Path::new(CRATE_MANIFEST_PATH);
+        let length = fs::metadata(path).expect("manifest should exist").len();
+        let bytes = read_local_image(path, length).expect("file at the limit should be read");
+        assert_eq!(bytes.len() as u64, length);
+    }
+
+    #[test]
+    fn local_image_over_limit_is_rejected() {
+        let path = Path::new(CRATE_MANIFEST_PATH);
+        let length = fs::metadata(path).expect("manifest should exist").len();
+        assert_eq!(
+            io_error_kind(read_local_image(path, length - 1)),
+            io::ErrorKind::FileTooLarge
+        );
+    }
+
+    struct UnreadableReader;
+
+    impl io::Read for UnreadableReader {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            panic!("reader should not be read")
+        }
+    }
+
+    #[test]
+    fn local_read_stops_one_byte_past_the_limit() {
+        let at_limit = io::Cursor::new(vec![0; 16]);
+        let bytes = read_at_most(at_limit, 16, 0).expect("read should succeed");
+        assert_eq!(bytes.map(|bytes| bytes.len()), Some(16));
+
+        let over_limit = io::Cursor::new(vec![0; 17]).chain(UnreadableReader);
+        let bytes = read_at_most(over_limit, 16, 0).expect("read should succeed");
+        assert!(bytes.is_none());
+    }
+
+    #[test]
+    fn local_image_must_be_a_regular_file() {
+        assert_eq!(
+            io_error_kind(read_local_image(
+                Path::new(env!("CARGO_MANIFEST_DIR")),
+                MAX_LOCAL_IMAGE_BYTES
+            )),
+            io::ErrorKind::InvalidInput
+        );
+
+        #[cfg(unix)]
+        assert_eq!(
+            io_error_kind(read_local_image(
+                Path::new("/dev/zero"),
+                MAX_LOCAL_IMAGE_BYTES
+            )),
+            io::ErrorKind::InvalidInput
+        );
+    }
+
+    #[test]
+    fn remote_image_body_checks_status_and_size() {
+        use crate::http_client::HttpResponse;
+        use http::StatusCode;
+
+        let uri = SharedUri::from("https://example.com/image.png");
+        let response = |status, body: &[u8]| HttpResponse {
+            status,
+            body: body.to_vec(),
+        };
+
+        let body = remote_image_body(&uri, response(StatusCode::OK, &[0; 16]), 16)
+            .expect("body at the limit should be accepted");
+        assert_eq!(body.len(), 16);
+
+        match remote_image_body(&uri, response(StatusCode::OK, &[0; 17]), 16) {
+            Err(ImageCacheError::Other(error)) => {
+                assert!(error.to_string().contains("exceeds the limit"), "{error}")
+            }
+            other => panic!("expected a size limit error, got {other:?}"),
+        }
+
+        match remote_image_body(
+            &uri,
+            response(StatusCode::NOT_FOUND, b"not found\nmore details"),
+            16,
+        ) {
+            Err(ImageCacheError::BadStatus { status, body, .. }) => {
+                assert_eq!(status, StatusCode::NOT_FOUND);
+                assert_eq!(body, "not found");
+            }
+            other => panic!("expected a bad status error, got {other:?}"),
+        }
+    }
+
 }
