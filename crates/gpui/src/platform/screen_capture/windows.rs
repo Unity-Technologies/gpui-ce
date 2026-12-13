@@ -135,7 +135,16 @@ impl windows_capture::capture::GraphicsCaptureApiHandler for CaptureHandler {
         frame: &mut windows_capture::frame::Frame,
         _control: windows_capture::graphics_capture_api::InternalCaptureControl,
     ) -> std::result::Result<(), Self::Error> {
-        let texture = frame.as_raw_texture().clone();
+        use windows::core::Interface as _;
+        use windows_capture_windows::core::Interface as _;
+
+        // SAFETY: both versions wrap the same COM pointer, and into_raw hands
+        // over the reference taken by clone.
+        let texture = unsafe {
+            windows::Win32::Graphics::Direct3D11::ID3D11Texture2D::from_raw(
+                frame.as_raw_texture().clone().into_raw(),
+            )
+        };
         let frame = WindowsScreenCaptureFrame::new(
             texture,
             crate::size(

@@ -273,7 +273,7 @@ objc2-screen-capture-kit = { version = "0.3", default-features = false, features
   "objc2-core-media",
 ] }
 semver = { version = "1.0", features = ["serde"] }
-windows-core = "0.62.2"
+windows-core = "0.101.0"
 tokio = { version = "1" }
 gpui_util = { path = "crates/gpui_ce_util", version = "=0.4.0-unity.20261125", registry = "unity", package = "gpui_ce_util" }
 
@@ -357,14 +357,14 @@ wayland-protocols-plasma = "0.3.9"
 wayland-protocols-wlr = "0.3.9"
 web-sys = "0.3"
 which = "8.0.6"
-windows-numerics = "0.3"
+windows-numerics = "0.101.0"
 windows-registry = "0.101.0"
 x11rb = "0.13.1"
 xim = { package = "zed-xim", version = "0.4.0-zed" }
 xkbcommon = { version = "0.9.0", default-features = false }
 
 [workspace.dependencies.windows]
-version = "0.62.2"
+version = "0.101.0"
 features = [
   "Foundation_Numerics",
   "Globalization_DateTimeFormatting",
