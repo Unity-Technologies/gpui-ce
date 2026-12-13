@@ -348,7 +348,7 @@ tiny-skia-path = "0.12"
 unicase = "2.6"
 usvg = { version = "0.51.0", default-features = false }
 waker-fn = "1.2.0"
-walkdir = "2.5"
+walkdir = "3.0"
 wasm_thread = "0.3.3"
 wayland-backend = "0.3.15"
 wayland-client = "0.31.11"
