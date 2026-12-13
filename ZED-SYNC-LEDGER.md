@@ -1,5 +1,7 @@
 # Zed sync ledger (since b1a7ef0)
 
+Zed moved gpui to its own repository on 2026-12-09 (#68052). Rows after that read zed-industries/gpui; earlier rows are zed-industries/zed commits.
+
 | Zed SHA | Zed PR | Subject | Decision | Reason |
 |---|---|---|---|---|
 | f0d8b0b0cd | #63614 | gpui: Add an option to keep hover listeners active after keyboard input (#63614) | adapt | fork routes on_hover through hover regions; mode applies to region listeners |
@@ -272,3 +274,6 @@
 | fb4fcc2084 | #67975 | gpui_macos: End IME composition on mouse down (#67975) | adapt | hand-applied on the fork's ObjcId mouse-down path in handle_view_event; macOS check passes |
 | b918b8eb85 | #67417 | gpui_linux: Highlight active IME segment and move cursor to it on Wayland (#67417) | adapt | applies except the import hunk (fork's std import list gains ops::Range); Linux not compiled locally, but the byte-to-UTF-16 range helper and its 6 tests were compiled and run standalone |
 | 8cfe0494c9 | #68008 | gpui: Limit image bytes read from files and URLs (#68008) | adapt | local files: upstream's regular-file check and 128 MiB capped read with its tests; remote: the fork's HttpClient::get returns whole bodies, so a body over 32 MiB is rejected after download but before decoding (remote_image_body, one test); upstream's streamed cap, Content-Length check and request timeout need a streaming HttpClient in the fork |
+| c6e642ca02 | #68029 | gpui_web: Honor request timeouts and abort dropped Fetch requests (#68029) | skip | gpui_web and Zed's http_client crate only |
+| 2b464f8cac | #68052 | gpui: Use GPUI from the zed-industries/gpui repository (#68052) | skip | Zed moved gpui into its own repository; nothing to port. Future syncs read zed-industries/gpui instead of zed-industries/zed |
+| 1734436932 | #67917 | gpui: Add per-window glyph cache (#67917) | skip | DEFERRED (glyph cache): per-window glyph and font caches in front of TextSystem and the atlas; its text_system.rs is absent (Parley text system) and most line.rs, window.rs and atlas hunks conflict. Port as part of a Parley-side caching design, after the atlas work (bedb37f6da) |
