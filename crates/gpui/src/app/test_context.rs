@@ -578,6 +578,11 @@ impl TestAppContext {
         self.test_platform.opened_url.borrow().clone()
     }
 
+    /// Returns the path last opened with [`App::open_with_system`] during this test.
+    pub fn opened_path(&self) -> Option<PathBuf> {
+        self.test_platform.opened_path.borrow().clone()
+    }
+
     /// Returns the identifier and name set with `set_app_identity`, or `None` if none was set.
     pub fn app_identity(&self) -> Option<(SharedString, SharedString)> {
         self.test_platform.app_identity()
@@ -1652,6 +1657,17 @@ mod tests {
             width: DevicePixels(width),
             height: DevicePixels(height),
         }
+    }
+
+    #[gpui::test]
+    async fn test_open_with_system_and_register_url_scheme(cx: &mut TestAppContext) {
+        let path = PathBuf::from("/tmp/gpui-test-platform");
+        cx.update(|cx| cx.open_with_system(&path));
+        assert_eq!(cx.opened_path(), Some(path));
+
+        cx.update(|cx| cx.register_url_scheme("gpui-test-platform"))
+            .await
+            .expect("register_url_scheme should be a no-op in tests");
     }
 
     #[gpui::test]
