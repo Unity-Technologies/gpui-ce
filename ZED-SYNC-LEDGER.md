@@ -265,3 +265,5 @@
 | 9ad6cc90cd | #67885 | gpui_d3d11: Extract the GPUI D3D11 renderer into its own crate (#67885) | skip | DEFERRED (D3D11 crate): moves Zed's HLSL DirectX renderer into gpui_d3d11; the fork's DirectX renderer draws gpui_render WGSL compiled to DXBC and has no HLSL, so the split needs its own design |
 | ce8287d2db | #66396 | gpui: Add GPU measurements to benchmarks (#66396) | skip | bench-only GPU timing for Zed's benchmark harness (BenchReport, headless renderer timestamps); the fork's bench suite lacks the benches that report it |
 | 4934a63c0a | #67866 | gpui: Fix local anchored elements jumping when switching anchors (#67866) | take | clean |
+| 288137fe58 | #67926 | gpui_d3d11: Always compile shaders at build time (#67926) | skip | already in fork: gpui_render's build script compiles the DirectX shaders to DXBC at build time and the fork has no runtime HLSL path |
+| a8167781ba | #67871 | gpui_windows: Apply mouse wheel setting changes without restarting (#67871) | take | clean; Windows cross-checked from macOS (cargo check, not run) |
