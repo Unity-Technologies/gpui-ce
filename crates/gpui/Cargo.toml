@@ -118,7 +118,13 @@ smallvec.workspace = true
 stacksafe = { workspace = true, optional = true }
 strum.workspace = true
 sum_tree.workspace = true
-taffy.workspace = true
+taffy = { workspace = true, features = [
+    "std",
+    "taffy_tree",
+    "flexbox",
+    "grid",
+    "block_layout",
+] }
 thiserror.workspace = true
 tracing.workspace = true
 gpui_util.workspace = true
