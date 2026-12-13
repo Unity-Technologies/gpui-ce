@@ -45,7 +45,7 @@ accesskit_macos = "0.27.1"
 accesskit_unix = "0.24.0"
 accesskit_windows = "0.35.1"
 anyhow = "1.0.86"
-async-task = "4.7"
+async-task = "4.8"
 backtrace = "0.3"
 bitflags = "2.6.0"
 collections = { path = "crates/gpui_collections", version = "=0.4.0-unity.20261125", registry = "unity", package = "gpui_ce_collections" }
@@ -80,7 +80,7 @@ derive_more = { version = "2.1.1", features = [
 futures = "0.3.32"
 futures-concurrency = "7.7.1"
 flume = "0.12"
-http = "1.3"
+http = "1.6"
 # Only the formats gpui's `ImageFormat` maps, plus `rayon` for the parallel
 # JPEG decoder. The crate's default set also enables `avif`, an AVIF *encoder*
 # (ravif/rav1e, ~28 crates) that nothing here calls (decoding AVIF needs
@@ -183,7 +183,7 @@ objc2-uniform-type-identifiers = { version = "0.3", default-features = false, fe
   "UTType",
 ] }
 objc2-user-notifications = "0.3"
-mach2 = "0.7"
+mach2 = "0.8"
 windows-capture = "2.0.1"
 env_logger = "0.11"
 unicode-segmentation = "1.10"
@@ -315,7 +315,7 @@ font-kit = { package = "zed-font-kit", version = "0.14.1-zed" }
 # Drop it once a font-kit release takes the same core-graphics as `core-graphics`.
 font-kit-core-graphics = { package = "core-graphics", version = "0.24" }
 foreign-types = "0.5"
-futures-lite = "2.6.1"
+futures-lite = "2.7.0"
 getrandom = "0.4.3"
 globset = "0.4"
 indexmap = "2"
