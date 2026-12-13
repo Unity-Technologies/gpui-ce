@@ -40,7 +40,7 @@ use wayland_client::{
     Connection, Dispatch, Proxy, QueueHandle, delegate_noop,
     protocol::{
         wl_buffer, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat, wl_shm,
-        wl_shm_pool, wl_surface,
+        wl_shm_pool, wl_surface, wl_touch,
     },
 };
 use wayland_protocols::ext::background_effect::v1::client::{
@@ -117,8 +117,8 @@ use gpui::{
     KeyUpEvent, Keystroke, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent,
     MouseExitEvent, MouseMoveEvent, MouseUpEvent, NavigationDirection, Pixels, PlatformDisplay,
     PlatformFrameSignal, PlatformInput, PlatformKeyboardLayout, PlatformWindow, Point, ScrollDelta,
-    ScrollEvent, ScrollSource, SharedString, Size, TouchPhase, WindowButtonLayout, WindowKind,
-    WindowParams, point, px, size,
+    ScrollEvent, ScrollSource, SharedString, Size, TouchEvent, TouchPhase, TouchTracker,
+    WindowButtonLayout, WindowKind, WindowParams, point, px, size,
 };
 use gpui_wgpu::{CompositorGpuHint, GpuContext};
 use wayland_protocols::wp::linux_dmabuf::zv1::client::{
@@ -418,6 +418,8 @@ pub(crate) struct WaylandClientState {
     scroll_event_received: bool,
     enter_token: Option<()>,
     button_pressed: Option<MouseButton>,
+    wl_touch: Option<wl_touch::WlTouch>,
+    touches: TouchTracker<WaylandWindowStatePtr, i32>,
     mouse_focused_window: Option<WaylandWindowStatePtr>,
     keyboard_focused_window: Option<WaylandWindowStatePtr>,
     loop_handle: LoopHandle<'static, ()>,
@@ -859,6 +861,9 @@ impl WaylandClientStatePtr {
         {
             state.cursor_hidden_window = Some(window);
         }
+        state
+            .touches
+            .forget_window(|window| window.ptr_eq(&closed_window));
     }
 }
 
@@ -1166,6 +1171,8 @@ impl WaylandConnection {
             vertical_modifier: -1.0,
             horizontal_modifier: -1.0,
             button_pressed: None,
+            wl_touch: None,
+            touches: TouchTracker::default(),
             mouse_focused_window: None,
             keyboard_focused_window: None,
             loop_handle: handle.clone(),
@@ -2078,6 +2085,66 @@ impl Dispatch<wl_seat::WlSeat, ()> for WaylandClientStatePtr {
 
                 state.wl_pointer = Some(pointer);
             }
+            if capabilities.contains(wl_seat::Capability::Touch) {
+                if state.wl_touch.is_none() {
+                    state.wl_touch = Some(seat.get_touch(qh, ()));
+                }
+            } else if let Some(wl_touch) = state.wl_touch.take() {
+                wl_touch.release();
+                let cancelled = state.touches.cancel_all();
+                drop(state);
+                for (window, event) in cancelled {
+                    window.handle_input(PlatformInput::Touch(event));
+                }
+            }
+        }
+    }
+}
+
+/// Raw touches go to GPUI as they are; its portable gesture recognizer turns
+/// them into taps, pans with momentum and long presses.
+impl Dispatch<wl_touch::WlTouch, ()> for WaylandClientStatePtr {
+    fn event(
+        this: &mut Self,
+        _: &wl_touch::WlTouch,
+        event: wl_touch::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let client = this.get_client();
+        let mut state = client.borrow_mut();
+        let events: SmallVec<[(WaylandWindowStatePtr, TouchEvent); 2]> = match event {
+            wl_touch::Event::Down {
+                serial,
+                surface,
+                id,
+                x,
+                y,
+                ..
+            } => {
+                let Some(window) = get_window(&mut state, &surface.id()) else {
+                    return;
+                };
+                // Moving or resizing a window and opening a popup want the
+                // serial of the latest press.
+                state.serial_tracker.update(SerialKind::MousePress, serial);
+                state
+                    .touches
+                    .down(id, window, point(px(x as f32), px(y as f32)))
+            }
+            wl_touch::Event::Motion { id, x, y, .. } => state
+                .touches
+                .motion(id, point(px(x as f32), px(y as f32)))
+                .into_iter()
+                .collect(),
+            wl_touch::Event::Up { id, .. } => state.touches.up(id).into_iter().collect(),
+            wl_touch::Event::Cancel => state.touches.cancel_all().into_iter().collect(),
+            _ => return,
+        };
+        drop(state);
+        for (window, event) in events {
+            window.handle_input(PlatformInput::Touch(event));
         }
     }
 }
