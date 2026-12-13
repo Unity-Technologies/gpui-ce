@@ -473,6 +473,7 @@ fn create_render_target_texture(
         format,
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     })
 }
 
@@ -746,6 +747,7 @@ impl WgpuContext {
                 memory_hints: wgpu::MemoryHints::MemoryUsage,
                 trace: wgpu::Trace::Off,
                 experimental_features,
+                default_queue: wgpu::QueueDescriptor { label: None },
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to create wgpu device: {e}"))?;
@@ -944,10 +946,14 @@ impl WgpuContext {
         let error_scope = device
             .device
             .push_error_scope(wgpu::ErrorFilter::Validation);
+        let out_of_memory_scope = device
+            .device
+            .push_error_scope(wgpu::ErrorFilter::OutOfMemory);
 
         surface.configure(&device.device, &surface_config);
 
-        let error = error_scope.pop().await;
+        let out_of_memory_error = out_of_memory_scope.pop().await;
+        let error = error_scope.pop().await.or(out_of_memory_error);
         if let Some(e) = error {
             anyhow::bail!("surface configuration failed: {e}");
         }

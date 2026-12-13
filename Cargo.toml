@@ -52,6 +52,7 @@ collections = { path = "crates/gpui_collections", version = "=0.4.0-unity.202611
 dunce = "1.0"
 etagere = "0.3"
 fontique = { version = "0.13.0", default-features = false }
+jiff = "1"
 parley = { version = "0.13", default-features = false, features = ["std"] }
 linebender_resource_handle = "0.1.1"
 heapless = "0.9.2"
@@ -104,7 +105,6 @@ parking_lot = "0.13.0"
 phf = { version = "0.14.0", features = ["macros"] }
 postage = { version = "0.5", features = ["futures-traits"] }
 proptest = { version = "1.12.0", features = ["attr-macro"] }
-chrono = { version = "0.4", features = ["serde"] }
 profiling = "1"
 rand = "0.10.3"
 regex = "1.5"
@@ -209,7 +209,7 @@ ashpd = { version = "0.14", default-features = false, features = [
 libc = "0.2"
 smol = "2.0"
 util = { path = "crates/gpui_zed_util", version = "=0.4.0-unity.20261125", registry = "unity", package = "gpui_ce_zed_util" }
-wgpu = "30.0.1"
+wgpu = "31.0.1"
 # The crates.io release, not a git pin: `cargo publish` rejects git
 # dependencies, and the Unity registry publish needs every dependency in a
 # registry. Exact, because wgsl-rs is pre-1.0 and its betas change the API.
@@ -320,7 +320,7 @@ globset = "0.4"
 indexmap = "2"
 lyon_path = "1.0.19"
 memfd = "0.6.5"
-naga = "30.0.1"
+naga = "31.0.1"
 nix = "0.32"
 num_cpus = "1.13"
 objc2-metal = "0.3"
@@ -340,7 +340,7 @@ shlex = "2.0.0"
 smol_str = "0.3.6"
 spin = "0.12.0"
 subsecond = "=0.7.10"
-taffy = "=0.16.0"
+taffy = { version = "=0.16.1", default-features = false }
 tendril = "0.5"
 tiny-skia-path = "0.12"
 unicase = "2.6"

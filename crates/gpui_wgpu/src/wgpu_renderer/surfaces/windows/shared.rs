@@ -94,6 +94,7 @@ impl SharedTexture {
                 size,
                 1,
                 1,
+                None,
             )
         };
         let texture = unsafe {
@@ -102,6 +103,8 @@ impl SharedTexture {
                 &capture_texture_descriptor("windows_capture_shared", size),
                 // What wgpu 29 always assumed for a wrapped texture.
                 wgpu::TextureUses::UNINITIALIZED,
+                // D3D11 copies each frame in outside wgpu, so wgpu must not clear it.
+                true,
             )
         };
         Ok((

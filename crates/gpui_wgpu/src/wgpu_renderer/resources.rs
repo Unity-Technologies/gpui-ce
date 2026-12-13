@@ -316,6 +316,7 @@ impl WgpuRenderer {
             format: super::pipelines::DEPTH_FORMAT,
             usage,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         resources.depth_texture = Some(texture);
@@ -382,6 +383,7 @@ fn sampled_render_texture(
         format,
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
     (texture, view)

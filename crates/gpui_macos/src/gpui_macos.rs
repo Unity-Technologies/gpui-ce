@@ -12,6 +12,7 @@ mod haptic_feedback;
 mod keyboard;
 mod overlay_spike;
 mod pasteboard;
+mod quick_look;
 mod system_notifications;
 mod text_system;
 

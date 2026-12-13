@@ -410,6 +410,11 @@ impl TestApp {
         self.platform.opened_url.borrow().clone()
     }
 
+    /// Returns the path last opened with [`App::open_with_system`](crate::App::open_with_system).
+    pub fn opened_path(&self) -> Option<std::path::PathBuf> {
+        self.platform.opened_path.borrow().clone()
+    }
+
     /// Returns whether a [`App::prompt_for_new_path`] request is waiting for an answer.
     ///
     /// Answer it with [`TestApp::simulate_new_path_selection`].

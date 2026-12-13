@@ -572,7 +572,7 @@ fn generated_bind_group_layout(
         .iter()
         .map(|binding| wgpu::BindGroupLayoutEntry {
             binding: binding.binding,
-            visibility: wgpu::ShaderStages::from_bits_retain(binding.visibility),
+            visibility: shader_stages(binding.visibility),
             ty: match binding.kind {
                 GeneratedBindingKind::Uniform(min_size) => wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform,
@@ -796,6 +796,7 @@ mod tests {
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor::default());
@@ -880,6 +881,7 @@ mod tests {
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor::default());
@@ -897,4 +899,20 @@ mod tests {
         let _commands = encoder.finish();
         Ok(())
     }
+}
+
+/// Converts WebGPU `GPUShaderStage` bits, as gpui_render emits them, to wgpu's stages.
+fn shader_stages(bits: u32) -> wgpu::ShaderStages {
+    let mut stages = wgpu::ShaderStages::NONE;
+    for (bit, stage) in [
+        (1, wgpu::ShaderStages::VERTEX),
+        (2, wgpu::ShaderStages::FRAGMENT),
+        (4, wgpu::ShaderStages::COMPUTE),
+    ] {
+        if bits & bit != 0 {
+            stages |= stage;
+        }
+    }
+    debug_assert_eq!(bits & !7, 0, "unknown shader stage bits {bits:#x}");
+    stages
 }

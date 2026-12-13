@@ -578,6 +578,11 @@ impl TestAppContext {
         self.test_platform.opened_url.borrow().clone()
     }
 
+    /// Returns the path last opened with [`App::open_with_system`] during this test.
+    pub fn opened_path(&self) -> Option<PathBuf> {
+        self.test_platform.opened_path.borrow().clone()
+    }
+
     /// Returns the identifier and name set with `set_app_identity`, or `None` if none was set.
     pub fn app_identity(&self) -> Option<(SharedString, SharedString)> {
         self.test_platform.app_identity()
@@ -1149,6 +1154,19 @@ impl VisualTestContext {
             .clone()
     }
 
+    /// Returns the last file previewed in this window and its dismiss keystrokes, as set by
+    /// [`Window::preview_file`](crate::Window::preview_file).
+    pub fn previewed_file(
+        &mut self,
+    ) -> Option<(std::path::PathBuf, Vec<crate::KeybindingKeystroke>)> {
+        self.cx
+            .test_window(self.window)
+            .0
+            .lock()
+            .previewed_file
+            .clone()
+    }
+
     /// Sends a space-separated list of keystrokes to this window, then runs pending tasks.
     ///
     /// This is [`TestAppContext::simulate_keystrokes`] for this window. The same rules
@@ -1272,6 +1290,13 @@ impl VisualTestContext {
     /// feature, which don't record selectors; see [`crate::InteractiveElement::debug_selector`].
     pub fn debug_bounds(&mut self, selector: &'static str) -> Option<Bounds<Pixels>> {
         self.update(|window, _| window.rendered_frame.debug_bounds.get(selector).copied())
+    }
+
+    /// Simulates a screen reader connecting to this window.
+    pub fn simulate_accessibility_activation(&mut self) {
+        self.test_window(self.window)
+            .simulate_accessibility_activation();
+        self.background_executor.run_until_parked();
     }
 
     /// Lays out and paints `f`'s element as a root at `origin`, within `space`.
@@ -1632,6 +1657,17 @@ mod tests {
             width: DevicePixels(width),
             height: DevicePixels(height),
         }
+    }
+
+    #[gpui::test]
+    async fn test_open_with_system_and_register_url_scheme(cx: &mut TestAppContext) {
+        let path = PathBuf::from("/tmp/gpui-test-platform");
+        cx.update(|cx| cx.open_with_system(&path));
+        assert_eq!(cx.opened_path(), Some(path));
+
+        cx.update(|cx| cx.register_url_scheme("gpui-test-platform"))
+            .await
+            .expect("register_url_scheme should be a no-op in tests");
     }
 
     #[gpui::test]

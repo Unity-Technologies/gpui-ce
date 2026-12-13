@@ -84,6 +84,7 @@ http.workspace = true
 image.workspace = true
 inventory.workspace = true
 itertools.workspace = true
+jiff.workspace = true
 log.workspace = true
 num_cpus.workspace = true
 parking.workspace = true
@@ -92,7 +93,6 @@ palette.workspace = true
 phf.workspace = true
 postage = { workspace = true, optional = true }
 proptest = { workspace = true, optional = true }
-chrono.workspace = true
 profiling.workspace = true
 rand.workspace = true
 raw-window-handle.workspace = true
@@ -106,7 +106,7 @@ resvg = { workspace = true, features = [
   "raster-images",
 ] }
 rust-embed = { workspace = true, optional = true }
-usvg.workspace = true
+usvg = { workspace = true, features = ["svgz"] }
 skrifa.workspace = true
 linebender_resource_handle.workspace = true
 schemars.workspace = true
@@ -118,7 +118,13 @@ smallvec.workspace = true
 stacksafe = { workspace = true, optional = true }
 strum.workspace = true
 sum_tree.workspace = true
-taffy.workspace = true
+taffy = { workspace = true, features = [
+    "std",
+    "taffy_tree",
+    "flexbox",
+    "grid",
+    "block_layout",
+] }
 thiserror.workspace = true
 tracing.workspace = true
 gpui_util.workspace = true
@@ -146,6 +152,7 @@ async-channel.workspace = true
 [target.'cfg(target_family = "wasm")'.dependencies]
 getrandom = { workspace = true, features = ["wasm_js"] }
 uuid = { workspace = true, features = ["js"] }
+jiff = { workspace = true, features = ["js"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 dioxus-devtools = { workspace = true, optional = true, features = ["serve"] }
