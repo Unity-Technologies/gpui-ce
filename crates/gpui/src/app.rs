@@ -920,7 +920,6 @@ impl SystemWindowTabController {
         controller.tab_groups.insert(new_group_id, tabs);
     }
 
-
     /// Removes the tab for window `id` from its group and returns it.
     ///
     /// A group that becomes empty is removed. Returns `None` if `id` is in no group.

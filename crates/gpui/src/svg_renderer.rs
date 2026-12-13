@@ -608,7 +608,8 @@ mod tests {
             0x32, 0x56, 0x52, 0xc8, 0x48, 0xcd, 0x4c, 0xcf, 0x28, 0xb1, 0x55, 0x32, 0x52, 0xd2,
             0xb7, 0x03, 0x00, 0x25, 0x08, 0xdc, 0x66, 0x3e, 0x00, 0x00, 0x00,
         ];
-        let image = SvgRenderer::new(Arc::new(AssetRegistry::default())).render_single_frame(&svgz, 1.)?;
+        let image =
+            SvgRenderer::new(Arc::new(AssetRegistry::default())).render_single_frame(&svgz, 1.)?;
 
         assert_eq!(image.size(0), Size::new(DevicePixels(6), DevicePixels(4)));
         Ok(())

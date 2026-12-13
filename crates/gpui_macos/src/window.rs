@@ -46,7 +46,7 @@ use objc2_app_kit::{
 use objc2_foundation::{
     NSArray, NSInteger, NSNotFound, NSOperatingSystemVersion, NSPoint as Objc2NSPoint, NSRange,
     NSRangePointer, NSRect as Objc2NSRect, NSRunLoop, NSRunLoopCommonModes, NSSize, NSString,
-    NSURL, NSUInteger,
+    NSUInteger, NSURL,
 };
 use objc2_uniform_type_identifiers::{UTType, UTTypeData, UTTypeFolder};
 use parking_lot::Mutex;

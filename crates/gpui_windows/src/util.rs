@@ -15,11 +15,11 @@ use windows::{
                 COLOR_HOTLIGHT, COLOR_WINDOW, COLOR_WINDOWTEXT, GetSysColor, SYS_COLOR_INDEX,
             },
         },
+        System::SystemInformation::OSVERSIONINFOW,
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW, HIGHCONTRASTW_FLAGS},
             WindowsAndMessaging::*,
         },
-        System::SystemInformation::OSVERSIONINFOW,
     },
     core::BOOL,
 };

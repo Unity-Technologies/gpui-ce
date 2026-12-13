@@ -1254,5 +1254,4 @@ mod tests {
             other => panic!("expected a bad status error, got {other:?}"),
         }
     }
-
 }
