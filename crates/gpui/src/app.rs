@@ -3959,9 +3959,25 @@ impl App {
     }
 
     /// Removes the cached result for `source`, so the next [`App::fetch_asset`] loads it again.
+    ///
+    /// Views waiting for a pending load are notified, so they request the asset again.
     pub fn remove_asset<A: Asset>(&mut self, source: &A::Source) {
         let asset_id = (TypeId::of::<A>(), hash(source));
-        self.loading_assets.remove(&asset_id);
+        let Some(entry) = self.loading_assets.remove(&asset_id) else {
+            return;
+        };
+        let views = entry
+            .downcast_ref::<CachedLoad<A::Output>>()
+            .map(CachedLoad::take_waiting_views)
+            .unwrap_or_default();
+        if !views.is_empty() {
+            // Deferred, because a notification during a draw does not schedule a frame.
+            self.defer(move |cx| {
+                for view in views {
+                    cx.notify(view);
+                }
+            });
+        }
     }
 
     /// Returns whether `source` is cached for asset type `A`, either loading or loaded.
