@@ -186,7 +186,7 @@ windows = { workspace = true, features = [
 windows-capture = { workspace = true, optional = true }
 # windows-capture hands out textures from the windows 0.62 types. Drop this
 # once it moves to windows 0.101.
-windows-capture-windows = { package = "windows", version = "0.62.2", optional = true }
+windows-capture-windows = { package = "windows", version = "0.101.0", optional = true }
 
 
 [dev-dependencies]
