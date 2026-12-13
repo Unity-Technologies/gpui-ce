@@ -14,6 +14,7 @@ Items are sorted by issue or pull request number.
 
 ### Breaking Changes
 
+- MSRV bumped from `1.95.0` to `1.96.0`, which parley and fontique 0.14 require.
 - The macOS renderer moved from the `metal`, `core-video` and `foreign-types` crates to `objc2-metal`, `objc2-quartz-core` and `objc2-core-video`, so `block` 0.1 has left the tree. `SurfaceSource::Surface` and the macOS `ScreenCaptureFrame` now hold a `CFRetained<CVPixelBuffer>`, `WgpuRenderer::new_for_metal_layer` and `recover_metal_layer` take an `objc2_quartz_core::CAMetalLayer`, and `gpui_media` no longer wraps `CVMetalTextureCache` or `CVMetalTexture`. (ported from zed#65942)
 - `PlatformAtlas::get_or_insert_with` takes an owned `AtlasKey`. Atlas backends share the new `AtlasState` and `AtlasBackend`, and `HeadlessAtlas` serves test and headless windows. (ported from zed#64331)
 - GPUI now requires macOS 12.0 (Monterey) or later; the deployment target moved from 10.15.7 to 12.0. (ported from zed#65994)

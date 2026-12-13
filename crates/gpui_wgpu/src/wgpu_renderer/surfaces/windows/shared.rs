@@ -12,8 +12,8 @@ pub(super) struct SharedTexture {
     destination: ID3D11Texture2D,
     context: ID3D11DeviceContext4,
     d3d11_fence: ID3D11Fence,
-    d3d12_fence: windows::Win32::Graphics::Direct3D12::ID3D12Fence,
-    d3d12_queue: windows::Win32::Graphics::Direct3D12::ID3D12CommandQueue,
+    d3d12_fence: wgpu_windows::Win32::Graphics::Direct3D12::ID3D12Fence,
+    d3d12_queue: wgpu_windows::Win32::Graphics::Direct3D12::ID3D12CommandQueue,
     fence_value: u64,
 }
 
@@ -149,10 +149,10 @@ fn open_shared_resources(
     resource_handle: &OwnedHandle,
     fence_handle: &OwnedHandle,
 ) -> Result<(
-    windows::Win32::Graphics::Direct3D12::ID3D12Resource,
-    windows::Win32::Graphics::Direct3D12::ID3D12Fence,
+    wgpu_windows::Win32::Graphics::Direct3D12::ID3D12Resource,
+    wgpu_windows::Win32::Graphics::Direct3D12::ID3D12Fence,
 )> {
-    use windows::Win32::{
+    use wgpu_windows::Win32::{
         Foundation::HANDLE,
         Graphics::Direct3D12::{ID3D12Fence, ID3D12Resource},
     };

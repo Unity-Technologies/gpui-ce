@@ -134,7 +134,17 @@ enum GestureKind {
 }
 
 #[windows_core::implement(IDirectManipulationViewportEventHandler)]
-struct DirectManipulationEventHandler {
+struct DirectManipulationEventHandler(ThreadBound<EventHandlerState>);
+
+impl std::ops::Deref for DirectManipulationEventHandler {
+    type Target = EventHandlerState;
+
+    fn deref(&self) -> &EventHandlerState {
+        &self.0
+    }
+}
+
+struct EventHandlerState {
     window: HWND,
     scale_factor: Rc<Cell<f32>>,
     gesture_kind: Cell<GestureKind>,
@@ -146,6 +156,20 @@ struct DirectManipulationEventHandler {
 }
 
 impl DirectManipulationEventHandler {
+    fn new(
+        window: HWND,
+        scale_factor: Rc<Cell<f32>>,
+        pending_events: Rc<RefCell<Vec<PlatformInput>>>,
+    ) -> Self {
+        Self(ThreadBound::new(EventHandlerState::new(
+            window,
+            scale_factor,
+            pending_events,
+        )))
+    }
+}
+
+impl EventHandlerState {
     fn new(
         window: HWND,
         scale_factor: Rc<Cell<f32>>,

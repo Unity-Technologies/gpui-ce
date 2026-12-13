@@ -164,7 +164,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          toolchain: 1.95.0
+          toolchain: 1.96.0
           cache-save-if: ${{ env.SAVE_RUST_CACHE }}
           rustflags: -D warnings
       - name: Install system deps

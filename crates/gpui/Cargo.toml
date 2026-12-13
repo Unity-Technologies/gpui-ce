@@ -11,7 +11,7 @@ readme = "README.md"
 keywords = ["desktop", "gui", "immediate"]
 categories = ["gui"]
 autobenches = false
-rust-version = "1.95"                                                  # required for Vec::push_mut
+rust-version = "1.96"                                                  # parley 0.14 requires 1.96
 
 [lints]
 workspace = true
@@ -50,7 +50,7 @@ inspector = ["gpui_macros/inspector"]
 leak-detection = []
 wayland = ["gpui_platform/wayland"]
 x11 = ["gpui_platform/x11"]
-screen-capture = ["dep:windows-capture"]
+screen-capture = ["dep:windows-capture", "dep:windows-capture-windows"]
 windows-manifest = ["dep:embed-resource"]
 profiler = ["dep:hdrhistogram"]
 stacker = ["dep:stacksafe"]
@@ -184,6 +184,9 @@ windows = { workspace = true, features = [
   "Win32_UI_WindowsAndMessaging",
 ] }
 windows-capture = { workspace = true, optional = true }
+# windows-capture hands out textures from the windows 0.62 types. Drop this
+# once it moves to windows 0.101.
+windows-capture-windows = { package = "windows", version = "0.62.2", optional = true }
 
 
 [dev-dependencies]

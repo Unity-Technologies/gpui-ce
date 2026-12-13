@@ -45,15 +45,16 @@ accesskit_macos = "0.27.1"
 accesskit_unix = "0.24.0"
 accesskit_windows = "0.35.1"
 anyhow = "1.0.86"
+# Held below 4.8: it changes detached-task behavior that gpui timers rely on.
 async-task = "4.7"
 backtrace = "0.3"
 bitflags = "2.6.0"
 collections = { path = "crates/gpui_collections", version = "=0.4.0-unity.20261125", registry = "unity", package = "gpui_ce_collections" }
 dunce = "1.0"
 etagere = "0.3"
-fontique = { version = "0.13.0", default-features = false }
+fontique = { version = "0.14.0", default-features = false }
 jiff = "1"
-parley = { version = "0.13", default-features = false, features = ["std"] }
+parley = { version = "0.14", default-features = false, features = ["std"] }
 linebender_resource_handle = "0.1.1"
 heapless = "0.9.2"
 pathfinder_geometry = "0.5"
@@ -80,7 +81,7 @@ derive_more = { version = "2.1.1", features = [
 futures = "0.3.32"
 futures-concurrency = "7.7.1"
 flume = "0.12"
-http = "1.3"
+http = "1.6"
 # Only the formats gpui's `ImageFormat` maps, plus `rayon` for the parallel
 # JPEG decoder. The crate's default set also enables `avif`, an AVIF *encoder*
 # (ravif/rav1e, ~28 crates) that nothing here calls (decoding AVIF needs
@@ -126,7 +127,7 @@ pollster = "1.0.0"
 url = "2.2"
 uuid = { version = "1.1.2", features = ["v4", "v5", "v7", "serde"] }
 web-time = "1.1.0"
-skrifa = "0.44.0"
+skrifa = "0.50.0"
 block2 = "0.6"
 cbindgen = { version = "0.29.0", default-features = false }
 core-foundation = "0.10"
@@ -183,7 +184,7 @@ objc2-uniform-type-identifiers = { version = "0.3", default-features = false, fe
   "UTType",
 ] }
 objc2-user-notifications = "0.3"
-mach2 = "0.7"
+mach2 = "0.8"
 windows-capture = "2.0.1"
 env_logger = "0.11"
 unicode-segmentation = "1.10"
@@ -273,7 +274,7 @@ objc2-screen-capture-kit = { version = "0.3", default-features = false, features
   "objc2-core-media",
 ] }
 semver = { version = "1.0", features = ["serde"] }
-windows-core = "0.62.2"
+windows-core = "0.101.0"
 tokio = { version = "1" }
 gpui_util = { path = "crates/gpui_ce_util", version = "=0.4.0-unity.20261125", registry = "unity", package = "gpui_ce_util" }
 
@@ -298,7 +299,8 @@ gpui_tokio = { path = "./crates/gpui_tokio/", version = "=0.4.0-unity.20261125",
 as-raw-xcb-connection = "1"
 async-fs = "2.1"
 async_zip = "0.0.19"
-bindgen = "0.73"
+# No prettyplease: it follows syn 3 while bindgen can resolve syn 2.
+bindgen = { version = "0.73", default-features = false, features = ["logging", "runtime"] }
 bytemuck = "1"
 calloop = "0.14.3"
 calloop-wayland-source = "0.4.1"
@@ -314,7 +316,7 @@ font-kit = { package = "zed-font-kit", version = "0.14.1-zed" }
 # Drop it once a font-kit release takes the same core-graphics as `core-graphics`.
 font-kit-core-graphics = { package = "core-graphics", version = "0.24" }
 foreign-types = "0.5"
-futures-lite = "2.6.1"
+futures-lite = "2.7.0"
 getrandom = "0.4.3"
 globset = "0.4"
 indexmap = "2"
@@ -356,14 +358,14 @@ wayland-protocols-plasma = "0.3.9"
 wayland-protocols-wlr = "0.3.9"
 web-sys = "0.3"
 which = "8.0.6"
-windows-numerics = "0.3"
+windows-numerics = "0.101.0"
 windows-registry = "0.101.0"
 x11rb = "0.13.1"
 xim = { package = "zed-xim", version = "0.4.0-zed" }
 xkbcommon = { version = "0.9.0", default-features = false }
 
 [workspace.dependencies.windows]
-version = "0.62.2"
+version = "0.101.0"
 features = [
   "Foundation_Numerics",
   "Globalization_DateTimeFormatting",

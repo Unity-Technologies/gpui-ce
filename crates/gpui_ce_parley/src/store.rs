@@ -177,7 +177,11 @@ impl FontStore {
             let font = FontRef::from_index(data.as_ref(), index)
                 .context("cannot intern a font face Skrifa cannot parse")?;
             font.axes()
-                .location(synthesis.variation_settings().iter().copied())
+                .location(
+                    synthesis
+                        .variation_settings()
+                        .map(|(tag, value)| (skrifa_tag(tag), value)),
+                )
                 .coords()
                 .to_vec()
         };
@@ -243,6 +247,10 @@ impl FontStore {
     }
 }
 
+fn skrifa_tag(tag: parley::setting::Tag) -> skrifa::Tag {
+    skrifa::Tag::new(&tag.to_bytes())
+}
+
 /// Rebuilds the design-space settings used by shaping, then verifies their normalized location.
 fn verified_design_variations(
     font: &FontRef<'_>,
@@ -260,11 +268,14 @@ fn verified_design_variations(
         })
         .collect::<Vec<_>>();
 
-    let settings = synthesis.variation_settings().iter().copied().chain(
-        shaping_variations
-            .iter()
-            .map(|variation| (variation.tag, variation.value)),
-    );
+    let settings = synthesis
+        .variation_settings()
+        .map(|(tag, value)| (skrifa_tag(tag), value))
+        .chain(
+            shaping_variations
+                .iter()
+                .map(|variation| (variation.tag, variation.value)),
+        );
 
     for (tag, value) in settings {
         let Some(axis) = axes.get_by_tag(tag) else {
