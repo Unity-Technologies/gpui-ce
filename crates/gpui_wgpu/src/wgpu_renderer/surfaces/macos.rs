@@ -253,9 +253,12 @@ fn import_core_video_texture(
                 format,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             },
             // What wgpu 29 always assumed for a wrapped texture.
             wgpu::TextureUses::UNINITIALIZED,
+            // CoreVideo has already written the plane.
+            true,
         )
     })
 }
@@ -301,6 +304,7 @@ mod tests {
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         queue.write_texture(
             texture.as_image_copy(),
