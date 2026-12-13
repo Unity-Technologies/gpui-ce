@@ -45,7 +45,8 @@ accesskit_macos = "0.27.1"
 accesskit_unix = "0.24.0"
 accesskit_windows = "0.35.1"
 anyhow = "1.0.86"
-async-task = "4.8"
+# Held below 4.8: it changes detached-task behavior that gpui timers rely on.
+async-task = "4.7"
 backtrace = "0.3"
 bitflags = "2.6.0"
 collections = { path = "crates/gpui_collections", version = "=0.4.0-unity.20261125", registry = "unity", package = "gpui_ce_collections" }
