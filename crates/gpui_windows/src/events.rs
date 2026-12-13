@@ -156,6 +156,12 @@ impl WindowsWindowInner {
             }
             WM_MOUSEWHEEL => self.handle_mouse_wheel_msg(handle, wparam, lparam),
             WM_MOUSEHWHEEL => self.handle_mouse_horizontal_wheel_msg(handle, wparam, lparam),
+            WM_POINTERDOWN => self.handle_pointer_msg(handle, wparam, TouchPhase::Started),
+            WM_POINTERUPDATE => self.handle_pointer_msg(handle, wparam, TouchPhase::Moved),
+            WM_POINTERUP => self.handle_pointer_msg(handle, wparam, TouchPhase::Ended),
+            WM_POINTERCAPTURECHANGED => {
+                self.handle_pointer_msg(handle, wparam, TouchPhase::Cancelled)
+            }
             WM_SYSKEYUP => self.handle_syskeyup_msg(wparam, lparam),
             WM_KEYUP => self.handle_keyup_msg(wparam, lparam),
             WM_CHAR => self.handle_char_msg(wparam),

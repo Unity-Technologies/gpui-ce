@@ -16,6 +16,7 @@ mod keyboard;
 mod platform;
 mod system_notifications;
 mod system_settings;
+mod touch;
 mod util;
 mod vsync;
 #[cfg(feature = "wgpu")]
@@ -36,6 +37,7 @@ pub(crate) use keyboard::*;
 pub(crate) use platform::*;
 pub(crate) use system_notifications::*;
 pub(crate) use system_settings::*;
+pub(crate) use touch::*;
 pub(crate) use util::*;
 pub(crate) use vsync::*;
 pub(crate) use window::*;

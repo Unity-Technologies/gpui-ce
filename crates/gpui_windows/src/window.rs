@@ -70,6 +70,8 @@ pub struct WindowsWindowState {
     /// `None` when Direct Manipulation is unavailable on this machine; precision
     /// touchpad smooth scrolling is off then, wheel scrolling is unaffected.
     pub direct_manipulation: Option<DirectManipulationHandler>,
+    /// Fingers currently down, from `WM_POINTER` messages.
+    pub touches: RefCell<WindowsTouches>,
 
     pub renderer: RefCell<WindowRenderer>,
     /// Set when the next `draw_window` call must be treated as a forced
@@ -239,6 +241,7 @@ impl WindowsWindowState {
             invalidate_devices,
             draw_coordinator,
             direct_manipulation,
+            touches: RefCell::new(WindowsTouches::default()),
             a11y: RefCell::new(None),
         })
     }
