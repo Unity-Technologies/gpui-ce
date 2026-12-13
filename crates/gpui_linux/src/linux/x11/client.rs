@@ -6,7 +6,7 @@ use calloop::{
 };
 use collections::HashMap;
 use core::str;
-use gpui::{Capslock, GraphicalEnvironment};
+use gpui::{Capslock, GraphicalEnvironment, TouchTracker};
 use gpui_util::ResultExt as _;
 use log::Level;
 use smallvec::SmallVec;
@@ -234,6 +234,12 @@ pub struct X11ClientState {
     pointer_device_states: BTreeMap<xinput::DeviceId, PointerDeviceState>,
 
     pub(crate) supports_xinput_gestures: bool,
+    /// XInput 2.2 or later, which adds touch events.
+    pub(crate) supports_xinput_touch: bool,
+    /// Fingers down, keyed by source device and XInput touch id.
+    touches: TouchTracker<xproto::Window, (xinput::DeviceId, u32)>,
+    /// Whether each touch source is a touchscreen. Touchpads are left to the pointer path.
+    direct_touch_devices: HashMap<xinput::DeviceId, bool>,
 
     pub(crate) common: Rc<RefCell<LinuxCommon>>,
     pub(crate) clipboard: Clipboard,
@@ -255,6 +261,7 @@ impl X11ClientStatePtr {
         };
         let mut state = client.0.borrow_mut();
 
+        state.touches.forget_window(|window| *window == x_window);
         if let Some(window_ref) = state.windows.remove(&x_window)
             && let Some(RefreshState::PeriodicRefresh {
                 event_loop_token, ..
@@ -407,6 +414,8 @@ impl X11Connection {
         );
         let supports_xinput_gestures = xinput_version.major_version > 2
             || (xinput_version.major_version == 2 && xinput_version.minor_version >= 4);
+        let supports_xinput_touch = xinput_version.major_version > 2
+            || (xinput_version.major_version == 2 && xinput_version.minor_version >= 2);
         log::info!(
             "XInput version: {}.{}, gesture support: {}",
             xinput_version.major_version,
@@ -557,6 +566,9 @@ impl X11Connection {
                 pointer_device_states,
 
                 supports_xinput_gestures,
+                supports_xinput_touch,
+                touches: TouchTracker::default(),
+                direct_touch_devices: HashMap::default(),
 
                 clipboard,
                 clipboard_item: None,
@@ -1458,6 +1470,7 @@ impl X11Client {
             }
             Event::XinputHierarchy(event) => {
                 let mut state = self.0.borrow_mut();
+                state.direct_touch_devices.clear();
                 // Temporarily use `state.pointer_device_states` to only store pointers that still have valid scroll values.
                 // Any change to a device invalidates its scroll values.
                 for info in event.infos {
@@ -1474,9 +1487,19 @@ impl X11Client {
             }
             Event::XinputDeviceChanged(event) => {
                 let mut state = self.0.borrow_mut();
+                state.direct_touch_devices.remove(&event.sourceid);
                 if let Some(pointer) = state.pointer_device_states.get_mut(&event.sourceid) {
                     reset_pointer_device_scroll_positions(pointer);
                 }
+            }
+            Event::XinputTouchBegin(event) => {
+                self.handle_touch(&event, TouchPhase::Started)?;
+            }
+            Event::XinputTouchUpdate(event) => {
+                self.handle_touch(&event, TouchPhase::Moved)?;
+            }
+            Event::XinputTouchEnd(event) => {
+                self.handle_touch(&event, TouchPhase::Ended)?;
             }
             Event::XinputGesturePinchBegin(event) => {
                 let window = self.get_window(event.event)?;
@@ -1539,6 +1562,34 @@ impl X11Client {
             _ => {}
         };
 
+        Some(())
+    }
+
+    /// Sends a touchscreen contact to GPUI as a raw touch. The server does not
+    /// also emulate pointer events for a window that selected touch events.
+    fn handle_touch(&self, event: &xinput::TouchBeginEvent, phase: TouchPhase) -> Option<()> {
+        let mut state = self.0.borrow_mut();
+        if !state.is_direct_touch_device(event.sourceid) {
+            return Some(());
+        }
+        let key = (event.sourceid, event.detail);
+        let position = point(
+            px(event.event_x as f32 / 65536.0 / state.scale_factor),
+            px(event.event_y as f32 / 65536.0 / state.scale_factor),
+        );
+        let events: SmallVec<[(xproto::Window, gpui::TouchEvent); 2]> = match phase {
+            TouchPhase::Started => state.touches.down(key, event.event, position),
+            TouchPhase::Moved => state.touches.motion(key, position).into_iter().collect(),
+            TouchPhase::Ended | TouchPhase::Cancelled => {
+                state.touches.up(key).into_iter().collect()
+            }
+        };
+        drop(state);
+        for (x_window, touch) in events {
+            if let Some(window) = self.get_window(x_window) {
+                window.handle_input(PlatformInput::Touch(touch));
+            }
+        }
         Some(())
     }
 
@@ -1727,6 +1778,7 @@ impl X11Client {
         let compositor_gpu = state.compositor_gpu.take();
         let gpu_requirements = state.common.borrow().gpu_requirements.clone();
         let supports_xinput_gestures = state.supports_xinput_gestures;
+        let supports_xinput_touch = state.supports_xinput_touch;
         let is_bgr = state
             .resource_database
             .get_string("Xft.rgba", "Xft.Rgba")
@@ -1748,6 +1800,7 @@ impl X11Client {
             appearance,
             parent_window,
             supports_xinput_gestures,
+            supports_xinput_touch,
             is_bgr,
         )?;
         check_reply(
@@ -2472,6 +2525,32 @@ fn xdnd_send_status(
     )
     .log_err();
     xcb_connection.flush().log_err();
+}
+
+impl X11ClientState {
+    /// Whether `device` is a touchscreen, asked of the server once per device.
+    fn is_direct_touch_device(&mut self, device: xinput::DeviceId) -> bool {
+        if let Some(direct) = self.direct_touch_devices.get(&device) {
+            return *direct;
+        }
+        let direct = get_reply(
+            || "Failed to query XInput touch device",
+            self.xcb_connection.xinput_xi_query_device(device),
+        )
+        .log_err()
+        .is_some_and(|reply| {
+            reply.infos.iter().any(|info| {
+                info.classes.iter().any(|class| {
+                    class
+                        .data
+                        .as_touch()
+                        .is_some_and(|touch| touch.mode == xinput::TouchMode::DIRECT)
+                })
+            })
+        });
+        self.direct_touch_devices.insert(device, direct);
+        direct
+    }
 }
 
 /// Recomputes `pointer_device_states` by querying all pointer devices.
