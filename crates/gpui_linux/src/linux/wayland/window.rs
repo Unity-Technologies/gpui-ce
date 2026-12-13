@@ -4,6 +4,7 @@ use std::{
     collections::BTreeSet,
     ffi::c_void,
     io::Write,
+    ops::Range,
     os::fd::AsFd,
     ptr::NonNull,
     rc::Rc,
@@ -959,7 +960,7 @@ enum FrameLoop {
 pub(crate) struct WaylandWindow(pub WaylandWindowStatePtr);
 pub enum ImeInput {
     InsertText(String),
-    SetMarkedText(String),
+    SetMarkedText(String, Option<Range<usize>>),
     UnmarkText,
     DeleteText,
 }
@@ -1696,8 +1697,8 @@ impl WaylandWindowStatePtr {
                 ImeInput::InsertText(text) => {
                     input_handler.replace_text_in_range(None, &text);
                 }
-                ImeInput::SetMarkedText(text) => {
-                    input_handler.replace_and_mark_text_in_range(None, &text, None);
+                ImeInput::SetMarkedText(text, new_selected_range) => {
+                    input_handler.replace_and_mark_text_in_range(None, &text, new_selected_range);
                 }
                 ImeInput::UnmarkText => {
                     input_handler.unmark_text();

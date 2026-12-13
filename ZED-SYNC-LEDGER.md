@@ -270,3 +270,4 @@
 | 20c548677b | #61368 | gpui: Fix compositor-assigned Wayland layer-shell dimensions (#61368) | take | applies with fuzz; Linux not compiled locally (cross check stops in fontique's fontconfig bindings) |
 | fdba18ab53 | #67972 | gpui_windows: Record the current Arabic combining mark offset (#67972) | skip | DirectWrite glyph-run offsets only; the fork shapes with Parley |
 | fb4fcc2084 | #67975 | gpui_macos: End IME composition on mouse down (#67975) | adapt | hand-applied on the fork's ObjcId mouse-down path in handle_view_event; macOS check passes |
+| b918b8eb85 | #67417 | gpui_linux: Highlight active IME segment and move cursor to it on Wayland (#67417) | adapt | applies except the import hunk (fork's std import list gains ops::Range); Linux not compiled locally, but the byte-to-UTF-16 range helper and its 6 tests were compiled and run standalone |
