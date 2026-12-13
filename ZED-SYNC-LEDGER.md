@@ -267,3 +267,4 @@
 | 4934a63c0a | #67866 | gpui: Fix local anchored elements jumping when switching anchors (#67866) | take | clean |
 | 288137fe58 | #67926 | gpui_d3d11: Always compile shaders at build time (#67926) | skip | already in fork: gpui_render's build script compiles the DirectX shaders to DXBC at build time and the fork has no runtime HLSL path |
 | a8167781ba | #67871 | gpui_windows: Apply mouse wheel setting changes without restarting (#67871) | take | clean; Windows cross-checked from macOS (cargo check, not run) |
+| 20c548677b | #61368 | gpui: Fix compositor-assigned Wayland layer-shell dimensions (#61368) | take | applies with fuzz; Linux not compiled locally (cross check stops in fontique's fontconfig bindings) |
