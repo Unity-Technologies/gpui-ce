@@ -2547,7 +2547,6 @@ dependencies = [
  "web-sys",
  "web-time",
  "windows 0.101.0",
- "windows 0.62.2",
  "windows-capture",
  "zed-font-kit",
 ]
